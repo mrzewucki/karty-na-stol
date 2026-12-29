@@ -1,6 +1,6 @@
 # PAN – gra w karty
 
-Gra karciana PAN (zasady jak na kurnik.pl) przeciwko komputerowi, zrobiona jako
+Gra karciana PAN przeciwko komputerowi, zrobiona jako
 aplikacja webowa na iPhone'a. Działa w Safari, można ją dodać do ekranu
 głównego, a wyniki zostają zapisane w telefonie.
 
@@ -38,7 +38,7 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 | `js/ui.js` | ekrany, przebieg gry, animacje |
 | `sw.js` | pamięć podręczna do gry bez internetu (zmień `CACHE` przy wydaniu) |
 
-## Ustalenia, których nie ma w zasadach kurnika
+## Przyjęte ustalenia
 
 - Cała talia jest rozdawana po równo (24 karty dzielą się bez reszty na 2, 3 i 4 graczy).
 - W wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.
