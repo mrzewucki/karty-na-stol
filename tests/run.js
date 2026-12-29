@@ -1,0 +1,160 @@
+/*
+ * Testy silnika PAN. Uruchom: ./tests/run.sh
+ * (JavaScriptCore – ten sam silnik JS co Safari na iPhonie).
+ */
+const P = globalThis.PAN;
+let passed = 0, failed = 0;
+function ok(cond, msg) {
+  if (cond) passed++;
+  else { failed++; print('✗ ' + msg); }
+}
+function eq(a, b, msg) { ok(JSON.stringify(a) === JSON.stringify(b), msg + ' — oczekiwano ' + JSON.stringify(b) + ', jest ' + JSON.stringify(a)); }
+
+// Deterministyczny generator losowy.
+function rng(seed) {
+  let x = seed >>> 0 || 1;
+  return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+}
+const C = (label) => {
+  const m = /^(9|10|W|D|K|A)([♥♦♣♠])$/.exec(label);
+  return P.RANKS.indexOf(m[1]) * 4 + P.SUITS.indexOf(m[2]);
+};
+const cs = (str) => str.split(' ').map(C).sort((a, b) => a - b);
+function state(hands, stack, opts) {
+  const s = P.deal(hands.length, { rng: rng(1) });
+  s.hands = hands.map(cs);
+  s.stack = stack ? cs(stack).length ? stack.split(' ').map(C) : [] : [];
+  s.known = hands.map(() => []);
+  s.turn = (opts && opts.turn) || 0;
+  s.spadesBack = !!(opts && opts.spadesBack);
+  return s;
+}
+const keys = (moves) => moves.map((m) => m.t === 'draw' ? 'draw' : m.cards.map(P.cardLabel).join('+')).sort();
+
+// --- rozdanie ---
+for (const n of [2, 3, 4]) {
+  const s = P.deal(n, { rng: rng(n) });
+  eq(s.hands.map((h) => h.length), new Array(n).fill(24 / n), 'rozdanie po równo dla ' + n);
+  const all = [].concat(...s.hands).sort((a, b) => a - b);
+  eq(all, Array.from({ length: 24 }, (_, i) => i), 'cała talia rozdana dla ' + n);
+  ok(s.hands[s.turn].includes(0), 'zaczyna posiadacz 9♥ dla ' + n);
+}
+
+// --- otwarcie ---
+let s = state(['9♥ 10♠ A♣', 'K♥ D♦ 9♦']);
+eq(keys(P.legalMoves(s)), ['9♥'], 'otwarcie tylko 9♥');
+s = state(['9♥ 9♦ 9♣ 9♠ A♣', 'K♥']);
+eq(keys(P.legalMoves(s)), ['9♥', '9♥+9♦+9♣+9♠'], 'otwarcie czterema dziewiątkami');
+P.applyMove(s, { t: 'play', cards: cs('9♠ 9♣ 9♦ 9♥') });
+eq(s.stack[0], 0, '9♥ na spodzie po czwórce dziewiątek');
+
+// --- dokładanie ---
+s = state(['9♦ 10♠ D♣ K♥ A♣', 'K♦'], '9♥ W♦');
+eq(keys(P.legalMoves(s)), ['A♣', 'D♣', 'K♥', 'draw'], 'nie młodsza niż walet');
+s = state(['9♦ 9♣ 9♠ 10♥', 'K♦'], '9♥');
+eq(keys(P.legalMoves(s)), ['10♥', '9♠', '9♣', '9♦', '9♦+9♣+9♠'].sort(), 'trzy dziewiątki na 9♥, bez brania');
+s = state(['D♥ D♦ D♣ D♠ 9♣', 'K♦'], '9♥ 10♦');
+ok(keys(P.legalMoves(s)).includes('D♥+D♦+D♣+D♠'), 'czwórka dam');
+s = state(['D♥ D♦ D♣ D♠ 9♣', 'K♦'], '9♥ K♦');
+ok(!keys(P.legalMoves(s)).some((k) => k.includes('+')), 'czwórka dam nie na króla');
+
+// --- branie ---
+s = state(['9♦', 'K♦ A♠'], '9♥ 10♦ W♣ D♥ K♠');
+P.applyMove(s, { t: 'draw' });
+eq(s.hands[0].map(P.cardLabel), ['9♦', 'W♣', 'D♥', 'K♠'], 'bierze 3 wierzchnie karty');
+eq(s.stack.map(P.cardLabel), ['9♥', '10♦'], 'na stosie zostają 2');
+eq(s.known[0].length, 3, 'wzięte karty są jawne');
+eq(s.turn, 1, 'po braniu ruch następnego');
+s = state(['9♦', 'K♦ A♠'], '9♥ 10♦');
+P.applyMove(s, { t: 'draw' });
+eq(s.stack.map(P.cardLabel), ['9♥'], '9♥ zostaje na stosie');
+eq(s.hands[0].length, 2, 'bierze wszystkie poza 9♥');
+
+// --- koniec rozdania i remis ---
+s = state(['A♣', 'K♦ 9♠', '10♥ D♦'], '9♥ D♣');
+P.applyMove(s, { t: 'play', cards: [C('A♣')] });
+ok(s.out[0] && !s.done, 'gracz 0 wychodzi, gra trwa');
+eq(s.turn, 1, 'kolej następnego');
+s = state(['A♣', 'D♦ 9♠'], '9♥ D♣');
+P.applyMove(s, { t: 'play', cards: [C('A♣')] });
+ok(s.done && s.loser === 1, 'ostatni z kartami dostaje literkę');
+s = state(['K♣', 'A♦'], '9♥ D♣');
+P.applyMove(s, { t: 'play', cards: [C('K♣')] });
+ok(s.done && s.remis && s.loser === null, 'remis, gdy ostatni wykłada całą rękę (jeden as)');
+s = state(['A♣', 'K♦ K♥ K♣ K♠'], '9♥ D♣');
+P.applyMove(s, { t: 'play', cards: [C('A♣')] });
+ok(s.done && s.loser === 1, 'czwórka króli na asa – literka');
+s = state(['K♣', 'A♦ A♥ A♠'], '9♥ D♣');
+P.applyMove(s, { t: 'play', cards: [C('K♣')] });
+ok(s.done && s.loser === 1, 'trzy asy to nie cała ręka jednym ruchem – literka');
+
+// --- piki cofane ---
+s = state(['10♠ A♥', 'K♦ A♠', 'D♦ 9♣'], '9♥', { spadesBack: true });
+P.applyMove(s, { t: 'play', cards: [C('10♠')] });
+eq(s.turn, 2, 'pik cofa kolejkę do poprzedniego');
+s = state(['10♠ A♥', 'K♦ A♠', 'D♦ 9♣'], '9♥', { spadesBack: false });
+P.applyMove(s, { t: 'play', cards: [C('10♠')] });
+eq(s.turn, 1, 'bez wariantu pik nic nie zmienia');
+s = state(['9♦ A♥', 'K♦ A♠', 'D♦ 9♣'], '9♥ 10♠ D♥ K♣ A♣', { spadesBack: true });
+P.applyMove(s, { t: 'draw' });
+eq(s.turn, 2, 'odkryty pik po braniu też cofa');
+
+// --- symulacje wszystkich poziomów: legalność i zakończenie ---
+function playDeal(levels, seed, spadesBack) {
+  const r = rng(seed);
+  const st = P.deal(levels.length, { rng: r, spadesBack });
+  let guard = 0;
+  while (!st.done && guard++ < 5000) {
+    const mv = P.AI.chooseMove(st, st.turn, levels[st.turn], { rng: r, budgetMs: 5, maxIter: 30 });
+    if (!P.isLegal(st, mv)) { ok(false, 'nielegalny ruch ' + JSON.stringify(mv)); return null; }
+    const before = [].concat(...st.hands, st.stack).length;
+    P.applyMove(st, mv);
+    const after = [].concat(...st.hands, st.stack).length;
+    if (before !== after) { ok(false, 'zniknęła karta'); return null; }
+    for (let q = 0; q < st.n; q++) for (const c of st.known[q]) if (!st.hands[q].includes(c)) { ok(false, 'known spoza ręki'); return null; }
+  }
+  ok(st.done, 'rozdanie się kończy (seed ' + seed + ')');
+  return st;
+}
+let movesTotal = 0, deals = 0;
+for (let i = 0; i < 120; i++) {
+  const n = 2 + (i % 3);
+  const lv = ['easy', 'medium', 'hard'];
+  const levels = Array.from({ length: n }, (_, k) => lv[(i + k) % 3]);
+  const st = playDeal(levels, 1000 + i, i % 2 === 0);
+  if (st) { movesTotal += st.moves; deals++; ok(st.order.length === n, 'pełna kolejność miejsc'); }
+}
+print('Średnio ruchów na rozdanie: ' + (movesTotal / deals).toFixed(1));
+
+// --- partia: literki i koniec ---
+const M = P.Match;
+const m = M.create({ players: 3, level: 'medium', name: 'Test' });
+let dealsPlayed = 0;
+while (!m.over && dealsPlayed < 200) {
+  const st = M.startDeal(m, rng(77 + dealsPlayed));
+  while (!st.done) P.applyMove(st, P.AI.chooseMove(st, st.turn, 'medium', {}));
+  M.closeDeal(m);
+  dealsPlayed++;
+}
+ok(m.over && m.players.some((p) => p.letters === 3), 'partia kończy się na PAN');
+ok(m.result.ranking[m.result.ranking.length - 1] === m.result.loser, 'przegrany na końcu rankingu');
+
+print('');
+print((failed ? '❌ ' : '✅ ') + passed + ' testów zaliczonych, ' + failed + ' nieudanych');
+
+// --- siła poziomów (informacyjnie) ---
+if (globalThis.STRENGTH) {
+  for (const [a, b] of [['medium', 'easy'], ['hard', 'medium'], ['hard', 'easy']]) {
+    let lostA = 0, lostB = 0;
+    const N = 200;
+    for (let i = 0; i < N; i++) {
+      const levels = i % 2 ? [a, b] : [b, a];
+      const r = rng(5000 + i);
+      const st = P.deal(2, { rng: r });
+      while (!st.done) P.applyMove(st, P.AI.chooseMove(st, st.turn, levels[st.turn], { rng: r, budgetMs: 40, maxIter: 150 }));
+      if (st.loser !== null) { if (levels[st.loser] === a) lostA++; else lostB++; }
+    }
+    print(a + ' vs ' + b + ': ' + a + ' dostał literkę ' + lostA + '×, ' + b + ' ' + lostB + '× (na ' + N + ')');
+  }
+}
+if (failed) throw new Error('Testy nieudane');

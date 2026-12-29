@@ -1,0 +1,9 @@
+#!/bin/sh
+# Testy silnika PAN w JavaScriptCore (silnik JS Safari).
+# ./tests/run.sh           – testy
+# ./tests/run.sh --sila    – dodatkowo porównanie siły poziomów komputera
+cd "$(dirname "$0")/.." || exit 1
+JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
+PRE=""
+[ "$1" = "--sila" ] && PRE="-e globalThis.STRENGTH=1"
+exec "$JSC" $PRE js/engine.js js/ai.js js/match.js tests/run.js
