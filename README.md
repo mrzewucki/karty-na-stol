@@ -38,7 +38,7 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 | `js/ui.js` | ekrany, przebieg gry, animacje |
 | `sw.js` | pamięć podręczna do gry bez internetu (zmień `CACHE` przy wydaniu) |
 
-## Przyjęte ustalenia
+## Szczegóły zasad
 
 - Cała talia jest rozdawana po równo (24 karty dzielą się bez reszty na 2, 3 i 4 graczy).
 - W wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.
