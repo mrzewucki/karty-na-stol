@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store, Snd = P.Sound;
-  const VERSION = '0.1.1';
+  const VERSION = '0.1.2';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -675,7 +675,7 @@
       '<h3>Remis</h3><p>Jeśli ostatni gracz z kartami może jednym ruchem wyłożyć całą rękę (jedną kartę albo czwórkę), robi to i nikt nie dostaje literki.</p>' +
       '<h3>Wariant „piki cofane”</h3><p>Gdy na wierzchu stosu wyląduje pik (wyłożony albo odkryty po wzięciu kart), kolejka wraca do poprzedniego gracza. Czwórka zawsze ma pika na wierzchu.</p>' +
       '<h3>Punkty</h3><p>Za każde rozdanie bez literki dostajesz punkty: im wcześniej się pozbędziesz kart, tym więcej. Na koniec partii jest premia za uniknięcie PANA i duża premia za partię bez żadnej literki. Wyższy poziom komputera i więcej graczy dają mnożnik.</p>' +
-      '<p class="note">Kilka szczegółów, co do których gracze się różnią, ustaliliśmy tak: cała talia jest rozdawana po równo, a w wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.</p>' +
+      '<p class="note">Cała talia jest rozdawana po równo. W wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.</p>' +
       '<h3>Wskazówki</h3><ul><li>Słabe karty wyrzucaj, póki stos jest niski.</li><li>Czasem warto samemu wziąć karty, jeśli na wierzchu leżą asy i króle: dostajesz mocne karty, a stos się obniża.</li><li>💡 podpowiada ruch, który wybrałby trudny komputer.</li></ul>' +
       '</div>';
   }
