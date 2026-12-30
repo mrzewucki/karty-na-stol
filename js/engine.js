@@ -87,8 +87,41 @@
   const topCard = (s) => (s.stack.length ? s.stack[s.stack.length - 1] : -1);
   const drawCount = (s) => Math.min(3, Math.max(0, s.stack.length - 1));
 
-  /** Wszystkie dozwolone ruchy gracza p: {t:'play', cards:[...]} albo {t:'draw'}. */
+  /**
+   * Kolejność kart kładzionych na stos (ostatnia ląduje na wierzchu).
+   * Rosnąco: 9♥ na spodzie, pik na wierzchu. Przy ruchu kilkoma kartami
+   * z spadeTop === false pik idzie pod kartę o kolor niższą, więc nie cofa kolejki.
+   */
+  function playOrder(move) {
+    const cards = move.cards.slice().sort(byNum);
+    const n = cards.length;
+    if (move.spadeTop === false && n > 1 && suit(cards[n - 1]) === SPADE) {
+      const t = cards[n - 1]; cards[n - 1] = cards[n - 2]; cards[n - 2] = t;
+    }
+    return cards;
+  }
+
+  /**
+   * Wszystkie dozwolone ruchy gracza p: {t:'play', cards:[...]} albo {t:'draw'}.
+   * W wariancie „piki cofane” ruch kilkoma kartami występuje dwa razy:
+   * z pikiem na wierzchu (spadeTop: true, cofa kolejkę) i bez (spadeTop: false).
+   */
   function legalMoves(s, p) {
+    const moves = baseMoves(s, p);
+    if (!s.spadesBack) return moves;
+    const out = [];
+    for (const m of moves) {
+      if (m.t === 'play' && m.cards.length > 1) {
+        out.push({ t: 'play', cards: m.cards, spadeTop: true });
+        out.push({ t: 'play', cards: m.cards.slice(), spadeTop: false });
+      } else {
+        out.push(m);
+      }
+    }
+    return out;
+  }
+
+  function baseMoves(s, p) {
     if (p === undefined) p = s.turn;
     const h = s.hands[p];
     const moves = [];
@@ -119,6 +152,7 @@
     if (a.t !== b.t) return false;
     if (a.t === 'draw') return true;
     if (a.cards.length !== b.cards.length) return false;
+    if (a.cards.length > 1 && (a.spadeTop !== false) !== (b.spadeTop !== false)) return false;
     const x = a.cards.slice().sort(byNum), y = b.cards.slice().sort(byNum);
     return x.every((c, i) => c === y[i]);
   }
@@ -161,8 +195,7 @@
     const ev = { p, t: move.t, cards: [], spade: false, out: false, back: false, remis: null, done: false, loser: null };
 
     if (move.t === 'play') {
-      // Rosnąco: 9♥ ląduje na spodzie, a pik czwórki na wierzchu.
-      const cards = move.cards.slice().sort(byNum);
+      const cards = playOrder(move);
       removeCards(h, cards);
       removeCards(s.known[p], cards);
       for (const c of cards) s.stack.push(c);
@@ -249,7 +282,7 @@
   G.PAN = Object.assign(G.PAN || {}, {
     RANKS, RANK_NAMES, SUITS, NINE_HEARTS, SPADE,
     rank, suit, isRed, cardLabel, shuffle,
-    deal, clone, legalMoves, isLegal, sameMove, applyMove, nextActive, prevActive,
+    deal, clone, playOrder, legalMoves, isLegal, sameMove, applyMove, nextActive, prevActive,
     topCard, drawCount, describe,
   });
 })(typeof window !== 'undefined' ? window : globalThis);

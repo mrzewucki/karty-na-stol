@@ -26,6 +26,15 @@
    * (ktoś trzyma dziewiątki, a nad nimi krążą w kółko asy i króle).
    */
   function heuristic(s, p, moves, rng, cfg) {
+    const m = heuristicPick(s, p, moves, rng, cfg);
+    // Przy „piki cofane” czwórkę kładzie się raz z pikiem na wierzchu, raz bez.
+    if (s.spadesBack && m.t === 'play' && m.cards.length > 1) {
+      return { t: 'play', cards: m.cards, spadeTop: rng() < 0.5 };
+    }
+    return m;
+  }
+
+  function heuristicPick(s, p, moves, rng, cfg) {
     const pl = plays(moves);
     if (!pl.length) return { t: 'draw' };
     const h = s.hands[p];
@@ -73,7 +82,7 @@
     for (const m of moves) {
       let key;
       if (m.t === 'draw') key = 'd';
-      else if (m.cards.length > 1) key = 'm' + m.cards.length + ':' + rank(m.cards[0]);
+      else if (m.cards.length > 1) key = 'm' + m.cards.length + ':' + rank(m.cards[0]) + (m.spadeTop === false ? 'n' : '');
       else key = 's' + rank(m.cards[0]) + (s.spadesBack && suit(m.cards[0]) === SPADE ? 'p' : '');
       if (!seen.has(key)) { seen.add(key); out.push(m); }
     }

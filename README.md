@@ -44,6 +44,7 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 
 - Cała talia jest rozdawana po równo (24 karty dzielą się bez reszty na 2, 3 i 4 graczy).
 - W wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.
-  Czwórka kładzie pika na wierzch.
+  Kładąc czwórkę albo trzy dziewiątki, gracz wybiera, czy pik ma być na wierzchu
+  (kolejka się cofa), czy pod inną kartą (bez cofania).
 - Bezpiecznik: rozdanie, które przekroczy 2000 ruchów, przegrywa gracz z największą liczbą kart.
   W praktyce się to nie zdarza.

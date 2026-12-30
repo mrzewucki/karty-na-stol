@@ -99,6 +99,33 @@ s = state(['9♦ A♥', 'K♦ A♠', 'D♦ 9♣'], '9♥ 10♠ D♥ K♣ A♣', 
 P.applyMove(s, { t: 'draw' });
 eq(s.turn, 2, 'odkryty pik po braniu też cofa');
 
+// czwórka przy pikach cofanych: pik na wierzchu albo nie
+s = state(['D♥ D♦ D♣ D♠ 9♣', 'K♦ A♠', 'A♦ 9♦'], '9♥ 10♦', { spadesBack: true });
+let quads = P.legalMoves(s).filter((m) => m.cards && m.cards.length === 4);
+eq(quads.map((m) => m.spadeTop), [true, false], 'czwórka w dwóch wariantach');
+P.applyMove(s, quads[0]);
+eq(P.cardLabel(P.topCard(s)), 'D♠', 'pik na wierzchu');
+eq(s.turn, 2, 'czwórka z pikiem na wierzchu cofa');
+s = state(['D♥ D♦ D♣ D♠ 9♣', 'K♦ A♠', 'A♦ 9♦'], '9♥ 10♦', { spadesBack: true });
+P.applyMove(s, { t: 'play', cards: cs('D♥ D♦ D♣ D♠'), spadeTop: false });
+eq(s.stack.slice(-4).map(P.cardLabel), ['D♥', 'D♦', 'D♠', 'D♣'], 'pik pod treflem');
+eq(s.turn, 1, 'czwórka bez pika na wierzchu nie cofa');
+ok(P.isLegal(s, { t: 'play', cards: [C('K♦')] }), 'kolejny gracz gra normalnie');
+s = state(['D♥ D♦ D♣ D♠ 9♣', 'K♦ A♠', 'A♦ 9♦'], '9♥ 10♦', { spadesBack: false });
+quads = P.legalMoves(s).filter((m) => m.cards && m.cards.length === 4);
+eq(quads.length, 1, 'bez wariantu czwórka jest jedna');
+// trzy dziewiątki na 9♥ i otwarcie czterema dziewiątkami
+s = state(['9♦ 9♣ 9♠ A♥', 'K♦ A♠', 'D♦ 10♣'], '9♥', { spadesBack: true });
+P.applyMove(s, { t: 'play', cards: cs('9♦ 9♣ 9♠'), spadeTop: false });
+eq(P.cardLabel(P.topCard(s)), '9♣', 'trzy dziewiątki bez pika na wierzchu');
+eq(s.turn, 1, 'trzy dziewiątki bez cofania');
+s = state(['9♥ 9♦ 9♣ 9♠ A♥', 'K♦ A♠', 'D♦ 10♣'], '', { spadesBack: true });
+eq(P.legalMoves(s).filter((m) => m.cards.length === 4).length, 2, 'otwarcie czterema dziewiątkami w dwóch wariantach');
+P.applyMove(s, { t: 'play', cards: cs('9♥ 9♦ 9♣ 9♠'), spadeTop: false });
+eq(s.stack.map(P.cardLabel), ['9♥', '9♦', '9♠', '9♣'], '9♥ zostaje na spodzie');
+eq(s.turn, 1, 'otwarcie bez cofania');
+ok(!P.sameMove({ t: 'play', cards: [1, 2, 3], spadeTop: false }, { t: 'play', cards: [1, 2, 3] }), 'warianty czwórki są różnymi ruchami');
+
 // --- symulacje wszystkich poziomów: legalność i zakończenie ---
 function playDeal(levels, seed, spadesBack) {
   const r = rng(seed);

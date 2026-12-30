@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.5.2';
+  const VERSION = '0.6.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -286,7 +286,7 @@
     };
 
     if (move.t === 'play') {
-      const cards = move.cards.slice().sort((a, b) => a - b);
+      const cards = P.playOrder(move);
       cards.forEach((c, i) => {
         let from;
         if (p === 0) {
@@ -472,8 +472,13 @@
 
   function moveLabel(mv) {
     if (mv.cards.length === 1) return 'Tylko ' + P.cardLabel(mv.cards[0]);
-    if (mv.cards.length === 3) return 'Trzy dziewiątki';
-    return 'Wszystkie cztery: ' + mv.cards.map(P.cardLabel).join(' ');
+    const base = mv.cards.length === 3 ? 'Trzy dziewiątki' : 'Wszystkie cztery';
+    if (mv.spadeTop === true) return base + ', pik na wierzchu<small>kolejka się cofa</small>';
+    if (mv.spadeTop === false) {
+      const top = P.playOrder(mv);
+      return base + ', ' + P.cardLabel(top[top.length - 1]) + ' na wierzchu<small>bez cofania</small>';
+    }
+    return base + ': ' + mv.cards.map(P.cardLabel).join(' ');
   }
 
   function chooser(c, opts) {
@@ -481,7 +486,7 @@
     g.choices = opts;
     overlay(
       '<h3>Co kładziesz?</h3>' +
-      '<div class="chooser-cards">' + opts[opts.length - 1].cards.map((x) => cardHTML(x)).join('') + '</div>' +
+      '<div class="chooser-cards">' + opts[opts.length - 1].cards.slice().sort((a, b) => a - b).map((x) => cardHTML(x)).join('') + '</div>' +
       opts.map((mv, i) => '<button class="btn ' + (mv.cards.length > 1 ? 'primary' : '') + '" data-act="choose" data-i="' + i + '">' + moveLabel(mv) + '</button>').join('') +
       '<button class="btn" data-act="close">Anuluj</button>'
     );
@@ -698,7 +703,7 @@
         '<li>Kto nie może albo nie chce położyć karty, <b>bierze 3 wierzchnie karty</b> ze stosu. 9♥ nigdy nie jest brana: przy małym stosie bierze się wszystko oprócz niej.</li>' +
       '</ul>' +
       '<h3>Remis</h3><p>Jeśli ostatni gracz z kartami może jednym ruchem wyłożyć całą rękę (jedną kartę albo czwórkę), robi to i nikt nie dostaje literki.</p>' +
-      '<h3>Wariant „piki cofane”</h3><p>Gdy na wierzchu stosu wyląduje pik (wyłożony albo odkryty po wzięciu kart), kolejka wraca do poprzedniego gracza. Czwórka zawsze ma pika na wierzchu.</p>' +
+      '<h3>Wariant „piki cofane”</h3><p>Gdy na wierzchu stosu wyląduje pik (wyłożony albo odkryty po wzięciu kart), kolejka wraca do poprzedniego gracza. Kładąc kilka kart naraz (czwórkę albo trzy dziewiątki), sam wybierasz, czy pik ląduje na wierzchu i cofa kolejkę, czy pod inną kartą, i wtedy gra idzie dalej normalnie.</p>' +
       '<h3>Punkty</h3><p>Za każde rozdanie bez literki dostajesz punkty: im wcześniej się pozbędziesz kart, tym więcej. Na koniec partii jest premia za uniknięcie PANA i duża premia za partię bez żadnej literki. Wyższy poziom komputera i więcej graczy dają mnożnik.</p>' +
       '<p class="note">Cała talia jest rozdawana po równo. W wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.</p>' +
       '<h3>Wskazówki</h3><ul><li>Słabe karty wyrzucaj, póki stos jest niski.</li><li>Czasem warto samemu wziąć karty, jeśli na wierzchu leżą asy i króle: dostajesz mocne karty, a stos się obniża.</li><li>💡 podpowiada ruch, który wybrałby trudny komputer.</li></ul>' +
