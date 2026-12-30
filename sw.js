@@ -1,5 +1,5 @@
-/* PAN — działanie bez internetu. Zmień CACHE przy każdym wydaniu. */
-const CACHE = 'pan-0.1.2';
+/* Karty na stół — działanie bez internetu. Zmień CACHE przy każdym wydaniu. */
+const CACHE = 'karty-0.2.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/engine.js', 'js/ai.js', 'js/match.js', 'js/store.js', 'js/sound.js', 'js/ui.js',

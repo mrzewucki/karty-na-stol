@@ -1,5 +1,5 @@
 /*
- * PAN — zapis w pamięci telefonu (localStorage): gracze, statystyki,
+ * Karty na stół — zapis w pamięci telefonu (localStorage): gracze, statystyki,
  * historia partii, lista najlepszych wyników, ustawienia i przerwana partia.
  */
 (function (G) {

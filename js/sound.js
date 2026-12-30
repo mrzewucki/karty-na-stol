@@ -1,5 +1,5 @@
 /*
- * PAN — dźwięki syntezowane w Web Audio (bez plików).
+ * Karty na stół — dźwięki syntezowane w Web Audio (bez plików).
  * Na iPhonie dźwięk odblokowuje się dopiero po pierwszym dotknięciu ekranu.
  */
 (function (G) {

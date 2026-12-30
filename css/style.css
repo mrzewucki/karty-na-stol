@@ -1,4 +1,4 @@
-/* PAN — wygląd. Projektowany pod iPhone'a w pionie, działa też na komputerze. */
+/* Karty na stół — wygląd. Projektowany pod iPhone'a w pionie, działa też na komputerze. */
 
 :root {
   --felt: #1f6b45;
@@ -80,7 +80,7 @@ input { font: inherit; }
 }
 .logo { text-align: center; }
 .logo h1 {
-  margin: 6px 0 0; font-size: 76px; letter-spacing: 10px; line-height: 1;
+  margin: 10px 0 0; font-size: 46px; letter-spacing: 1px; line-height: 1;
   font-family: Georgia, 'Times New Roman', serif;
   color: var(--gold); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.25), 0 10px 30px rgba(0, 0, 0, 0.35);
 }
@@ -356,7 +356,7 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
   .opp { padding: 5px 4px 4px; }
   .opp .av { font-size: 22px; }
   .backs { height: 20px; margin: 2px 0; }
-  .logo h1 { font-size: 58px; }
+  .logo h1 { font-size: 38px; }
   .menu { gap: 12px; }
   .btn { min-height: 46px; }
 }

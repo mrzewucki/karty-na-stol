@@ -1,10 +1,10 @@
 /*
- * PAN — interfejs: ekrany, przebieg partii, animacje.
+ * Karty na stół — interfejs: ekrany, przebieg partii, animacje.
  */
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store, Snd = P.Sound;
-  const VERSION = '0.1.2';
+  const VERSION = '0.2.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -90,7 +90,7 @@
     show(
       '<div class="menu">' +
         '<div class="logo"><div class="logo-cards">' + cardHTML(20, 'l') + cardHTML(0, 'm') + cardHTML(23, 'r') + '</div>' +
-        '<h1>PAN</h1><p>gra w karty</p></div>' +
+        '<h1>Karty na stół</h1><p>gra w PANa</p></div>' +
         '<button class="profile-chip" data-act="settings">' + esc(prof.avatar) + ' ' + esc(prof.name) + ' ›</button>' +
         '<nav class="menu-btns">' +
           (saved ? '<button class="btn primary" data-act="resume">▶ Kontynuuj partię<small>' +
@@ -705,7 +705,7 @@
       '<div class="field"><span class="label">Tempo komputera</span>' + seg('speed', [['slow', 'Wolno'], ['normal', 'Normalnie'], ['fast', 'Szybko']]) + '</div>' +
       '<div class="field"><span class="label">Kolor stołu</span>' + seg('theme', [['green', 'Zielony'], ['navy', 'Granat'], ['wine', 'Bordo'], ['wood', 'Drewno']]) + '</div>' +
       '<button class="btn danger" data-act="askReset">Usuń wszystkie wyniki i graczy</button>' +
-      '<p class="hint" style="text-align:center;margin-top:14px">PAN ' + VERSION + ' · dane zapisywane tylko na tym urządzeniu</p>' +
+      '<p class="hint" style="text-align:center;margin-top:14px">Karty na stół ' + VERSION + ' · dane zapisywane tylko na tym urządzeniu</p>' +
     '</div></div>');
   }
 
