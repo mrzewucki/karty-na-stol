@@ -132,7 +132,7 @@ function playDeal(levels, seed, spadesBack) {
   const st = P.deal(levels.length, { rng: r, spadesBack });
   let guard = 0;
   while (!st.done && guard++ < 5000) {
-    const mv = P.AI.chooseMove(st, st.turn, levels[st.turn], { rng: r, budgetMs: 5, maxIter: 30 });
+    const mv = P.AI.chooseMove(st, st.turn, levels[st.turn], { rng: r, budgetMs: 2, maxIter: 30 });
     if (!P.isLegal(st, mv)) { ok(false, 'nielegalny ruch ' + JSON.stringify(mv)); return null; }
     const before = [].concat(...st.hands, st.stack).length;
     P.applyMove(st, mv);
@@ -155,11 +155,11 @@ print('Średnio ruchów na rozdanie: ' + (movesTotal / deals).toFixed(1));
 
 // --- partia: literki i koniec ---
 const M = P.Match;
-const m = M.create({ players: 3, level: 'medium', name: 'Test' });
+const m = M.create({ players: 3, level: 'easy', name: 'Test' });
 let dealsPlayed = 0;
 while (!m.over && dealsPlayed < 200) {
   const st = M.startDeal(m, rng(77 + dealsPlayed));
-  while (!st.done) P.applyMove(st, P.AI.chooseMove(st, st.turn, 'medium', {}));
+  while (!st.done) P.applyMove(st, P.AI.chooseMove(st, st.turn, 'easy', {}));
   M.closeDeal(m);
   dealsPlayed++;
 }

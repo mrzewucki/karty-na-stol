@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.6.1';
+  const VERSION = '0.7.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -22,14 +22,16 @@
   };
 
   const SPEEDS = {
-    slow: { think: 1100, anim: 480, bubble: 2200 },
-    normal: { think: 650, anim: 320, bubble: 1600 },
-    fast: { think: 280, anim: 180, bubble: 1100 },
+    slow: { think: 1100, anim: 480, bubble: 2200, budget: 1.2 },
+    normal: { think: 650, anim: 320, bubble: 1600, budget: 1 },
+    fast: { think: 280, anim: 180, bubble: 1100, budget: 0.7 },
   };
+  // Czas do namysłu komputera (ms) przy normalnym tempie.
+  const AI_BUDGET = { easy: 0, medium: 220, hard: 700 };
   const LEVEL_DESC = {
-    easy: 'Komputer często gra na chybił trafił. Dobry na rozgrzewkę.',
-    medium: 'Pozbywa się słabych kart, oszczędza mocne i w porę bierze ze stosu.',
-    hard: 'Liczy karty i rozgrywa w myślach setki wariantów. Nie podgląda Twoich kart.',
+    easy: 'Pozbywa się słabych kart, oszczędza mocne i w porę bierze ze stosu.',
+    medium: 'Liczy karty i rozgrywa w myślach setki wariantów. Nie podgląda Twoich kart.',
+    hard: 'Planuje kilka ruchów naprzód, przewiduje Twoje odpowiedzi i nie marnuje mocnych kart. Nie podgląda Twoich kart.',
   };
   const OUTCOME = {
     win: { emoji: '🏆', label: 'Wygrana', title: 'Wygrana!' },
@@ -216,10 +218,13 @@
         if (game !== g || !move) return;
       } else {
         const humanOut = s.out[0];
-        if (!g.fast) await sleep(sp().think * (humanOut ? 0.5 : 1) * (0.7 + Math.random() * 0.6));
+        const level = g.m.players[p].level;
+        // Czas liczenia wlicza się w czas „namysłu”, żeby trudny komputer nie zwalniał gry.
+        const budget = g.fast ? 6 : (AI_BUDGET[level] || 0) * sp().budget * (humanOut ? 0.5 : 1);
+        if (!g.fast) await sleep(Math.max(0, sp().think * (humanOut ? 0.5 : 1) * (0.7 + Math.random() * 0.6) - budget));
         while (game === g && g.paused) await sleep(120);
         if (game !== g) return;
-        move = P.AI.chooseMove(s, p, g.m.players[p].level, { budgetMs: g.fast ? 6 : 220, maxIter: g.fast ? 25 : 600 });
+        move = P.AI.chooseMove(s, p, level, g.fast ? { budgetMs: 6, maxIter: 25 } : { budgetMs: budget });
       }
       await animateMove(g, p, move);
       if (game !== g) return;
@@ -506,7 +511,7 @@
   function hint() {
     const g = game;
     if (!g || !g.waiting) return;
-    g.hint = P.AI.chooseMove(g.m.state, 0, 'hard', { budgetMs: 350 });
+    g.hint = P.AI.chooseMove(g.m.state, 0, 'hard', { budgetMs: 700 });
     renderGame();
   }
 

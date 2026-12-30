@@ -1,12 +1,17 @@
 /*
  * PAN — przeciwnicy komputerowi.
  *
- *  easy   – często kładzie przypadkową kartę, czasem bierze ze stosu.
- *  medium – pozbywa się najsłabszych kart, nie rozbija czwórek, w porę bierze
- *           wysokie karty ze stosu.
- *  hard   – Monte Carlo: losuje możliwe układy kart przeciwników (zgodne z tym,
- *           co widział: własna ręka, stos, karty wzięte przez innych) i rozgrywa
- *           każdy możliwy ruch do końca setki razy. Nie podgląda cudzych kart.
+ *  easy   – pozbywa się najsłabszych kart, nie rozbija czwórek, w porę bierze
+ *           wysokie karty ze stosu (prosta strategia, czasem gra przypadkowo).
+ *  medium – Monte Carlo (PIMC): losuje możliwe układy kart przeciwników (zgodne
+ *           z tym, co widział: własna ręka, stos, karty wzięte przez innych)
+ *           i każdy możliwy ruch rozgrywa do końca setki razy.
+ *  hard   – ISMCTS (Information Set Monte Carlo Tree Search, Cowling, Powley
+ *           i Whitehouse 2012): przy każdym losowym układzie kart schodzi w głąb
+ *           drzewa ruchów wszystkich graczy i uczy się, które odpowiedzi są
+ *           dobre, więc planuje kilka ruchów naprzód zamiast oceniać tylko
+ *           najbliższy. Korzysta z czasu do namysłu.
+ * Żaden poziom nie podgląda cudzych kart.
  */
 (function (G) {
   'use strict';
@@ -72,18 +77,20 @@
     return singles[0];
   }
 
-  const EASY = { rnd: 0.6, vd: 0.3, vdMin: 0 };
   const MEDIUM = { rnd: 0.1, vd: 0.3, vdMin: 2 };
 
   /** Ruchy różniące się tylko kolorem są równoważne (poza wariantem z pikami). */
+  function moveKey(s, m) {
+    if (m.t === 'draw') return 'd';
+    if (m.cards.length > 1) return 'm' + m.cards.length + ':' + rank(m.cards[0]) + (m.spadeTop === false ? 'n' : '');
+    return 's' + rank(m.cards[0]) + (s.spadesBack && suit(m.cards[0]) === SPADE ? 'p' : '');
+  }
+
   function candidates(s, moves) {
     const seen = new Set();
     const out = [];
     for (const m of moves) {
-      let key;
-      if (m.t === 'draw') key = 'd';
-      else if (m.cards.length > 1) key = 'm' + m.cards.length + ':' + rank(m.cards[0]) + (m.spadeTop === false ? 'n' : '');
-      else key = 's' + rank(m.cards[0]) + (s.spadesBack && suit(m.cards[0]) === SPADE ? 'p' : '');
+      const key = moveKey(s, m);
       if (!seen.has(key)) { seen.add(key); out.push(m); }
     }
     return out;
@@ -137,7 +144,8 @@
     return score(d, p);
   }
 
-  function hard(s, p, moves, rng, opts) {
+  /** Poziom średni: płaskie Monte Carlo z losowaniem układów kart (PIMC). */
+  function pimc(s, p, moves, rng, opts) {
     const cands = candidates(s, moves);
     if (cands.length === 1) return cands[0];
     const pl = plays(cands);
@@ -170,14 +178,90 @@
     return cands[best];
   }
 
+  /* ---------- poziom trudny: ISMCTS ---------- */
+
+  /** Wyniki wszystkich graczy po zakończonej (albo przerwanej) symulacji. */
+  function results(d) {
+    const out = new Float64Array(d.n);
+    for (let q = 0; q < d.n; q++) out[q] = score(d, q);
+    return out;
+  }
+
+  function rolloutAll(d, rng) {
+    let steps = 0;
+    while (!d.done && steps < 300) {
+      const mv = legalMoves(d, d.turn);
+      applyMove(d, mv.length === 1 ? mv[0] : heuristic(d, d.turn, mv, rng, MEDIUM));
+      steps++;
+    }
+    return results(d);
+  }
+
+  const UCB_C = 0.7;
+
+  /**
+   * SO-ISMCTS: jedno drzewo ruchów wspólne dla wszystkich losowych układów kart.
+   * Węzeł zbiera wyniki gracza, który wykonał prowadzący do niego ruch; wybór
+   * dziecka według UCB liczonego od tego, ile razy ruch był w ogóle dostępny.
+   */
+  function ismcts(s, p, moves, rng, opts) {
+    const cands = candidates(s, moves);
+    if (cands.length === 1) return cands[0];
+    const whole = plays(cands).find((m) => m.cards.length === s.hands[p].length);
+    if (whole) return whole;
+
+    const budget = (opts && opts.budgetMs) || 700;
+    const maxIter = ((opts && opts.maxIter) || 1500) * cands.length;
+    const root = { ch: new Map() };
+    const t0 = now();
+    for (let it = 0; it < maxIter; it++) {
+      const d = determinize(s, p, rng);
+      let node = root;
+      const path = [];
+      while (!d.done) {
+        const legal = legalMoves(d, d.turn);
+        const byKey = new Map();
+        for (const m of legal) { const k = moveKey(d, m); if (!byKey.has(k)) byKey.set(k, m); }
+        const untried = [];
+        for (const k of byKey.keys()) {
+          const c = node.ch.get(k);
+          if (c) c.a++; else untried.push(k);
+        }
+        if (untried.length) {
+          const k = untried[Math.floor(rng() * untried.length)];
+          const child = { ch: new Map(), n: 0, a: 1, w: 0, q: d.turn };
+          node.ch.set(k, child);
+          applyMove(d, byKey.get(k));
+          path.push(child);
+          break;
+        }
+        let best = null, bestU = -Infinity;
+        for (const k of byKey.keys()) {
+          const c = node.ch.get(k);
+          const u = c.w / c.n + UCB_C * Math.sqrt(Math.log(c.a) / c.n);
+          if (u > bestU) { bestU = u; best = k; }
+        }
+        node = node.ch.get(best);
+        applyMove(d, byKey.get(best));
+        path.push(node);
+      }
+      const res = d.done ? results(d) : rolloutAll(d, rng);
+      for (const nd of path) { nd.n++; nd.w += res[nd.q]; }
+      if ((it & 15) === 15 && now() - t0 > budget) break;
+    }
+    let bestK = null, bestN = -1;
+    for (const [k, c] of root.ch) if (c.n > bestN) { bestN = c.n; bestK = k; }
+    return cands.find((m) => moveKey(s, m) === bestK) || cands[0];
+  }
+
   /** Wybór ruchu dla gracza p na danym poziomie ('easy' | 'medium' | 'hard'). */
   function chooseMove(s, p, level, opts) {
     const rng = (opts && opts.rng) || Math.random;
     const moves = legalMoves(s, p);
     if (!moves.length) return null;
     if (moves.length === 1) return moves[0];
-    if (level === 'easy') return heuristic(s, p, moves, rng, EASY);
-    if (level === 'hard') return hard(s, p, moves, rng, opts);
+    if (level === 'hard') return ismcts(s, p, moves, rng, opts);
+    if (level === 'medium') return pimc(s, p, moves, rng, opts);
     return heuristic(s, p, moves, rng, MEDIUM);
   }
 

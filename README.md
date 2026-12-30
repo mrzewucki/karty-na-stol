@@ -34,7 +34,7 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 | Plik | Zawartość |
 |---|---|
 | `js/engine.js` | zasady: rozdanie, dozwolone ruchy, branie, piki cofane, remis |
-| `js/ai.js` | komputer: łatwy, średni, trudny (Monte Carlo bez podglądania kart) |
+| `js/ai.js` | komputer: łatwy (prosta strategia), średni (Monte Carlo, PIMC), trudny (ISMCTS – przeszukiwanie drzewa ruchów przy ukrytych kartach); żaden nie podgląda kart |
 | `js/match.js` | partia: literki, punkty, ranking |
 | `js/store.js` | zapis: gracze, statystyki, historia, rekordy |
 | `js/ui.js` | ekrany, przebieg gry, animacje |
