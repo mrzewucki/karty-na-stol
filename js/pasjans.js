@@ -8,6 +8,10 @@
  *  - łatwy: dobieranie po 1 karcie, bez limitu przejść, rozdanie zawsze do ułożenia (sprawdzone solverem);
  *  - średni: dobieranie po 3 karty, bez limitu przejść, rozdanie zawsze do ułożenia;
  *  - trudny: dobieranie po 3 karty, najwyżej 3 przejścia przez talię, rozdanie losowe.
+ *
+ * Joker (łatwy i średni): karta 52, wtasowana do talii. Można go położyć na dowolnej odkrytej karcie
+ * albo na wolnym miejscu w kolumnach, a na niego – dowolną kartę. Przeniesiony na stos bazowy
+ * znika z gry (nie jest potrzebny do wygranej).
  */
 (function (G) {
   'use strict';
@@ -15,17 +19,18 @@
   const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'W', 'D', 'K'];
   const SUITS = ['♥', '♦', '♣', '♠'];
   const LEVELS = {
-    easy: { draw: 1, passes: 0, solvable: true },
-    medium: { draw: 3, passes: 0, solvable: true },
-    hard: { draw: 3, passes: 3, solvable: false },
+    easy: { draw: 1, passes: 0, solvable: true, joker: true },
+    medium: { draw: 3, passes: 0, solvable: true, joker: true },
+    hard: { draw: 3, passes: 3, solvable: false, joker: false },
   };
   const LEVEL_NAMES = { easy: 'łatwy', medium: 'średni', hard: 'trudny' };
-  const KING = 12;
+  const KING = 12, JOKER = 52;
+  const isJ = (c) => c === JOKER;
 
   const rank = (c) => c >> 2;
   const suit = (c) => c & 3;
   const red = (c) => (c & 3) < 2;
-  const label = (c) => RANKS[c >> 2] + SUITS[c & 3];
+  const label = (c) => (c === JOKER ? 'joker' : RANKS[c >> 2] + SUITS[c & 3]);
 
   /** Generator liczb losowych z ziarnem (xorshift). */
   function rngFrom(seed) {
@@ -53,10 +58,11 @@
         if (j === i) tab[j].up.push(c); else tab[j].down.push(c);
       }
     }
+    if (lv.joker) deck.splice(Math.floor(rng() * (deck.length + 1)), 0, JOKER);
     return {
       level: opts.level, seed: opts.seed, draw: lv.draw, passesMax: lv.passes,
       stock: deck, waste: [], found: [[], [], [], []], tab,
-      passes: 0, moves: 0,
+      passes: 0, moves: 0, jout: !lv.joker,
     };
   }
 
@@ -65,7 +71,7 @@
       level: s.level, seed: s.seed, draw: s.draw, passesMax: s.passesMax,
       stock: s.stock.slice(), waste: s.waste.slice(), found: s.found.map((f) => f.slice()),
       tab: s.tab.map((t) => ({ down: t.down.slice(), up: t.up.slice() })),
-      passes: s.passes, moves: s.moves,
+      passes: s.passes, moves: s.moves, jout: s.jout,
     };
   }
 
@@ -75,12 +81,13 @@
   const canRecycle = (s) => !s.stock.length && s.waste.length > 0 && (!s.passesMax || s.passes < s.passesMax - 1);
 
   /** Czy kartę c można położyć na stos bazowy. */
-  const fitsFound = (s, c) => s.found[suit(c)].length === rank(c);
+  const fitsFound = (s, c) => !isJ(c) && s.found[suit(c)].length === rank(c);
   /** Czy kartę c (z ewentualnymi kartami na niej) można położyć na kolumnę i. */
   function fitsTab(s, c, i) {
     const t = s.tab[i];
-    if (!t.up.length) return !t.down.length && rank(c) === KING;
+    if (!t.up.length) return !t.down.length && (rank(c) === KING || isJ(c));
     const top = last(t.up);
+    if (isJ(c) || isJ(top)) return true; // joker pasuje wszędzie i wszystko pasuje na niego
     return red(top) !== red(c) && rank(top) === rank(c) + 1;
   }
 
@@ -99,7 +106,7 @@
     const cards = takeCards(s, a.from);
     if (!cards.length) return false;
     if (a.from.k === a.to.k && a.from.i === a.to.i) return false;
-    if (a.to.k === 'f') return cards.length === 1 && a.to.i === suit(cards[0]) && fitsFound(s, cards[0]);
+    if (a.to.k === 'f') return cards.length === 1 && (isJ(cards[0]) ? a.from.k !== 'f' : a.to.i === suit(cards[0]) && fitsFound(s, cards[0]));
     return fitsTab(s, cards[0], a.to.i);
   }
 
@@ -124,7 +131,8 @@
     if (a.from.k === 'w') cards = [s.waste.pop()];
     else if (a.from.k === 'f') cards = [s.found[a.from.i].pop()];
     else cards = s.tab[a.from.i].up.splice(s.tab[a.from.i].up.length - n, n);
-    if (a.to.k === 'f') s.found[a.to.i].push(cards[0]);
+    if (a.to.k === 'f' && isJ(cards[0])) { s.jout = true; ev.jokerOut = true; }
+    else if (a.to.k === 'f') s.found[a.to.i].push(cards[0]);
     else s.tab[a.to.i].up.push(...cards);
     if (a.from.k === 't') {
       const t = s.tab[a.from.i];
@@ -159,6 +167,7 @@
     const cards = takeCards(s, from);
     if (!cards.length) return null;
     const c = cards[0];
+    if (isJ(c)) return null; // jokera trzeba przeciągnąć tam, gdzie ma pomóc
     if (cards.length === 1 && from.k !== 'f' && fitsFound(s, c)) return { k: 'f', i: suit(c) };
     let best = null, bestScore = -1;
     for (let j = 0; j < 7; j++) {
@@ -174,10 +183,13 @@
   }
 
   /** Czy można dokończyć automatycznie (wszystkie karty odkryte, talia pusta). */
-  const canAutoFinish = (s) => !s.stock.length && !s.waste.length && s.tab.every((t) => !t.down.length) && !won(s);
+  const canAutoFinish = (s) => !s.stock.length && s.waste.every(isJ) && s.tab.every((t) => !t.down.length) && !won(s);
 
   /** Następny ruch automatycznego kończenia: najniższa karta na stos bazowy. */
   function autoFinishMove(s) {
+    // najpierw odłóż jokera, jeśli leży na wierzchu
+    if (s.waste.length && isJ(last(s.waste))) return { t: 'move', from: { k: 'w' }, to: { k: 'f', i: 0 } };
+    for (let i = 0; i < 7; i++) if (s.tab[i].up.length && isJ(last(s.tab[i].up))) return { t: 'move', from: { k: 't', i, n: 1 }, to: { k: 'f', i: 0 } };
     let best = null, br = 99;
     for (let i = 0; i < 7; i++) {
       const up = s.tab[i].up;
@@ -192,6 +204,7 @@
 
   /** Karta jest „bezpieczna” na stos bazowy, gdy nie będzie już potrzebna w kolumnach. */
   function safeToFound(s, c) {
+    if (isJ(c)) return false;
     const r = rank(c);
     if (r <= 1) return true;
     const opp = red(c) ? [2, 3] : [0, 1];
@@ -212,9 +225,15 @@
     // na stosy bazowe
     for (let i = 0; i < 7; i++) {
       const t = s.tab[i];
-      if (t.up.length) push({ t: 'move', from: { k: 't', i, n: 1 }, to: { k: 'f', i: suit(last(t.up)) } }, t.up.length === 1 && t.down.length ? 90 : 70);
+      if (t.up.length && !isJ(last(t.up))) push({ t: 'move', from: { k: 't', i, n: 1 }, to: { k: 'f', i: suit(last(t.up)) } }, t.up.length === 1 && t.down.length ? 90 : 70);
     }
-    if (s.waste.length) push({ t: 'move', from: { k: 'w' }, to: { k: 'f', i: suit(last(s.waste)) } }, 75);
+    if (s.waste.length && !isJ(last(s.waste))) push({ t: 'move', from: { k: 'w' }, to: { k: 'f', i: suit(last(s.waste)) } }, 75);
+    // joker: z talii na kolumnę (pod spodem coś odsłoni, albo przyjmie kartę) albo z gry
+    if (s.waste.length && isJ(last(s.waste))) {
+      for (let j = 0; j < 7; j++) push({ t: 'move', from: { k: 'w' }, to: { k: 't', i: j } }, 30);
+      push({ t: 'move', from: { k: 'w' }, to: { k: 'f', i: 0 } }, 25);
+    }
+    for (let i = 0; i < 7; i++) if (s.tab[i].up.length && isJ(last(s.tab[i].up))) push({ t: 'move', from: { k: 't', i, n: 1 }, to: { k: 'f', i: 0 } }, 15);
     // między kolumnami: tylko gdy coś odsłania albo zwalnia kartę na stos bazowy
     for (let i = 0; i < 7; i++) {
       const t = s.tab[i];
@@ -234,7 +253,7 @@
       }
     }
     // z odkrytej talii na kolumnę
-    if (s.waste.length) for (let j = 0; j < 7; j++) push({ t: 'move', from: { k: 'w' }, to: { k: 't', i: j } }, s.tab[j].up.length ? 60 : 40);
+    if (s.waste.length && !isJ(last(s.waste))) for (let j = 0; j < 7; j++) push({ t: 'move', from: { k: 'w' }, to: { k: 't', i: j } }, s.tab[j].up.length ? 60 : 40);
     // ze stosu bazowego z powrotem (rzadko potrzebne)
     for (let f = 0; f < 4; f++) for (let j = 0; j < 7; j++) if (s.tab[j].up.length) push({ t: 'move', from: { k: 'f', i: f }, to: { k: 't', i: j } }, 5);
     if (canMove(s, { t: 'draw' })) out.push({ t: 'draw', pri: 20 });
@@ -304,7 +323,7 @@
 
   G.PAN = G.PAN || {};
   G.PAN.PS = {
-    RANKS, SUITS, LEVELS, LEVEL_NAMES, KING,
+    RANKS, SUITS, LEVELS, LEVEL_NAMES, KING, JOKER, isJ,
     rank, suit, red, label, rngFrom, deal, clone, won, canRecycle, fitsFound, fitsTab, takeCards,
     canMove, apply, legalMoves, autoTarget, canAutoFinish, autoFinishMove, safeToFound, solve, newGame,
   };

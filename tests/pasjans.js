@@ -8,7 +8,8 @@
   const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), msg + ' — oczekiwano ' + JSON.stringify(b) + ', jest ' + JSON.stringify(a));
   const C = (l) => { const m = /^(A|2|3|4|5|6|7|8|9|10|W|D|K)([♥♦♣♠])$/.exec(l); return PS.RANKS.indexOf(m[1]) * 4 + PS.SUITS.indexOf(m[2]); };
   const cs = (str) => (str ? str.split(' ').map(C) : []);
-  const all52 = (s) => [].concat(s.stock, s.waste, ...s.found, ...s.tab.map((t) => t.down.concat(t.up))).sort((a, b) => a - b);
+  const all52 = (s) => [].concat(s.stock, s.waste, ...s.found, ...s.tab.map((t) => t.down.concat(t.up))).filter((c) => c !== 52).sort((a, b) => a - b);
+  const J = 52;
   const FULL = Array.from({ length: 52 }, (_, i) => i);
 
   /** Pusty stan testowy. */
@@ -25,7 +26,8 @@
     eq(all52(s), FULL, 'cała talia w grze (' + level + ')');
     eq(s.tab.map((t) => t.down.length), [0, 1, 2, 3, 4, 5, 6], 'zakryte karty w kolumnach');
     eq(s.tab.map((t) => t.up.length), [1, 1, 1, 1, 1, 1, 1], 'po jednej odkrytej');
-    eq(s.stock.length, 24, 'w talii 24 karty');
+    eq(s.stock.length, level === 'hard' ? 24 : 25, 'w talii 24 karty' + (level === 'hard' ? '' : ' i joker'));
+    eq(s.stock.includes(J), level !== 'hard', 'joker tylko na łatwym i średnim');
     eq(s.draw, level === 'easy' ? 1 : 3, 'dobieranie po ' + s.draw);
   }
   eq(PS.deal({ level: 'easy', seed: 7 }).tab, PS.deal({ level: 'easy', seed: 7 }).tab, 'to samo ziarno – to samo rozdanie');
@@ -60,6 +62,55 @@
     ok(PS.canMove(s2, { t: 'move', from: { k: 't', i: 0, n: 1 }, to: { k: 't', i: 2 } }), 'W♣ na D♦');
     ok(!PS.canMove(s2, { t: 'move', from: { k: 't', i: 0, n: 2 }, to: { k: 't', i: 2 } }), 'D♥+W♣ nie na D♦');
     eq(PS.autoTarget(s2, { k: 't', i: 0, n: 3 }), null, 'król z całą kolumną nie przenosi się na inną pustą');
+  }
+
+  // --- joker ---
+  {
+    const s = empty();
+    s.jout = false;
+    s.waste = [J];
+    s.tab[0].up = cs('5♥');
+    s.tab[1].down = cs('2♣');
+    ok(PS.canMove(s, { t: 'move', from: { k: 'w' }, to: { k: 't', i: 0 } }), 'joker na dowolną kartę');
+    ok(PS.canMove(s, { t: 'move', from: { k: 'w' }, to: { k: 't', i: 2 } }), 'joker na wolne miejsce');
+    ok(!PS.canMove(s, { t: 'move', from: { k: 'w' }, to: { k: 't', i: 1 } }), 'nie na zakrytą kartę');
+    eq(PS.autoTarget(s, { k: 'w' }), null, 'jokera trzeba przeciągnąć');
+    PS.apply(s, { t: 'move', from: { k: 'w' }, to: { k: 't', i: 0 } });
+    s.tab[3].up = cs('D♠');
+    s.tab[4].up = cs('2♥');
+    ok(PS.canMove(s, { t: 'move', from: { k: 't', i: 3, n: 1 }, to: { k: 't', i: 0 } }), 'dowolna karta na jokera (D♠)');
+    ok(PS.canMove(s, { t: 'move', from: { k: 't', i: 4, n: 1 }, to: { k: 't', i: 0 } }), 'dowolna karta na jokera (2♥)');
+    PS.apply(s, { t: 'move', from: { k: 't', i: 3, n: 1 }, to: { k: 't', i: 0 } });
+    ok(PS.canMove(s, { t: 'move', from: { k: 't', i: 0, n: 2 }, to: { k: 't', i: 2 } }), 'joker z kartą przenosi się razem');
+    ok(!PS.canMove(s, { t: 'move', from: { k: 't', i: 0, n: 2 }, to: { k: 'f', i: 0 } }), 'na stos bazowy tylko sam joker');
+  }
+  {
+    const s = empty();
+    s.jout = false;
+    s.tab[0].up = cs('5♥').concat([J]);
+    ok(PS.canMove(s, { t: 'move', from: { k: 't', i: 0, n: 1 }, to: { k: 'f', i: 2 } }), 'joker odkłada się na dowolny stos bazowy');
+    const ev = PS.apply(s, { t: 'move', from: { k: 't', i: 0, n: 1 }, to: { k: 'f', i: 2 } });
+    eq([ev.jokerOut, s.jout, s.found[2], s.tab[0].up], [true, true, [], cs('5♥')], 'joker znika z gry');
+    const s2 = empty();
+    s2.found = [cs('A♥ 2♥ 3♥ 4♥ 5♥ 6♥ 7♥ 8♥ 9♥ 10♥ W♥ D♥'), cs('A♦ 2♦ 3♦ 4♦ 5♦ 6♦ 7♦ 8♦ 9♦ 10♦ W♦ D♦ K♦'),
+      cs('A♣ 2♣ 3♣ 4♣ 5♣ 6♣ 7♣ 8♣ 9♣ 10♣ W♣ D♣ K♣'), cs('A♠ 2♠ 3♠ 4♠ 5♠ 6♠ 7♠ 8♠ 9♠ 10♠ W♠ D♠ K♠')];
+    s2.tab[0].up = cs('K♥').concat([J]);
+    ok(PS.canAutoFinish(s2), 'z jokerem na wierzchu też można dokończyć');
+    let a, n = 0;
+    while ((a = PS.autoFinishMove(s2)) && n++ < 5) PS.apply(s2, a);
+    ok(PS.won(s2) && s2.jout, 'dokończenie odkłada jokera i układa resztę');
+  }
+  {
+    // pozycja bez wyjścia: solver przegląda wszystko i nie znajduje wygranej
+    const s = empty();
+    s.tab[0].down = cs('A♠'); s.tab[0].up = cs('2♠');
+    s.tab[1].down = cs('A♥'); s.tab[1].up = cs('2♥');
+    s.stock = cs('3♣');
+    s.found = [[], [], cs('A♣ 2♣'), []];
+    const rest = new Set([].concat(...s.tab.map((t) => t.down.concat(t.up)), s.stock, ...s.found));
+    s.found[1] = cs('A♦ 2♦ 3♦ 4♦ 5♦ 6♦ 7♦ 8♦ 9♦ 10♦ W♦ D♦ K♦');
+    const r = PS.solve(s, { maxNodes: 5000 });
+    eq([r.solved, r.limit], [false, false], 'solver rozpoznaje pozycję bez wyjścia');
   }
 
   // --- talia ---

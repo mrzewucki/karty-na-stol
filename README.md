@@ -105,9 +105,13 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 - W kolumnach karty układa się malejąco, na przemian czerwone i czarne. Na puste miejsce tylko król.
 - Dotknięta karta sama trafia w najlepsze miejsce; można ją też przeciągnąć palcem.
 - Poziomy:
-  - łatwy – z talii po 1 karcie, bez limitu przejść, każde rozdanie da się ułożyć;
-  - średni – po 3 karty, bez limitu przejść, każde rozdanie da się ułożyć;
-  - trudny – po 3 karty, najwyżej 3 przejścia przez talię, rozdanie losowe.
+  - łatwy – z talii po 1 karcie, bez limitu przejść, z jokerem, każde rozdanie da się ułożyć;
+  - średni – po 3 karty, bez limitu przejść, z jokerem, każde rozdanie da się ułożyć;
+  - trudny – po 3 karty, najwyżej 3 przejścia przez talię, bez jokera, rozdanie losowe.
+- Joker (jeden w talii): można go położyć na dowolnej odkrytej karcie albo na wolnym miejscu, a na niego dowolną kartę.
+  Przeciągnięty na stos bazowy znika z gry. Solver sprawdza rozdania razem z jokerem.
+- Po odwróceniu talii gra sprawdza, czy z danej pozycji da się jeszcze wygrać, i ostrzega, jeśli nie.
+  Podpowiedź 💡 też rozpoznaje taką sytuację zamiast radzić dobieranie w kółko.
 - Rozdania na łatwym i średnim sprawdza solver (przeszukiwanie w głąb z pamięcią stanów). Ten sam solver podpowiada ruch 💡.
 - Cofanie bez limitu (każde cofnięcie liczy się jako ruch), automatyczne dokończenie, gdy wszystkie karty są odkryte.
 - Lista najlepszych osobno dla każdego poziomu, według czasu. Gra przerwana nowym rozdaniem liczy się jako nieułożona.

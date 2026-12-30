@@ -518,3 +518,6 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
 .menu.home .logo-cards { --pw: clamp(52px, 17vw, 76px); --ph: calc(var(--pw) * 1.42); }
 .menu.home .logo h1 { font-size: 40px; }
 .menu.home .game-tile { padding: 10px 14px; }
+.card.joker { background: linear-gradient(160deg, #fff7d6, #f4d77a 70%, #e6b94a); color: #7a3e00; }
+.card.joker .jk { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * 0.62); }
+.sol .status .warn { color: #ffb36b; font-weight: 600; }

@@ -11,9 +11,9 @@
   const RK = PS.RANKS, SU = PS.SUITS;
 
   const LEVEL_DESC = {
-    easy: 'Dobierasz po 1 karcie, talię możesz przeglądać bez końca. Każde rozdanie da się ułożyć – sprawdza to komputer.',
-    medium: 'Dobierasz po 3 karty, talię możesz przeglądać bez końca. Każde rozdanie da się ułożyć – sprawdza to komputer.',
-    hard: 'Dobierasz po 3 karty i możesz przejść przez talię najwyżej 3 razy. Rozdanie jest losowe – nie zawsze da się je ułożyć.',
+    easy: 'Dobierasz po 1 karcie, talię możesz przeglądać bez końca, w talii jest joker 🃏. Każde rozdanie da się ułożyć – sprawdza to komputer.',
+    medium: 'Dobierasz po 3 karty, talię możesz przeglądać bez końca, w talii jest joker 🃏. Każde rozdanie da się ułożyć – sprawdza to komputer.',
+    hard: 'Dobierasz po 3 karty i możesz przejść przez talię najwyżej 3 razy. Bez jokera. Rozdanie jest losowe – nie zawsze da się je ułożyć.',
   };
   const HIST_MAX = 400, HIST_SAVE = 80;
 
@@ -24,12 +24,16 @@
   const prof = () => S.profile(data());
 
   function cardHTML(c, cls, style) {
+    if (PS.isJ(c)) {
+      return '<div class="card joker ' + (cls || '') + '" data-c="' + c + '"' + (style ? ' style="' + style + '"' : '') + '>' +
+        '<span class="idx tl">★</span><span class="jk">🃏</span><span class="idx br">★</span></div>';
+    }
     const r = rank(c), R = RK[r], Su = SU[suit(c)];
     const center = r >= 10 ? '<span class="face">' + R + '<i>' + Su + '</i></span>' : '<span class="pip">' + Su + '</span>';
     return '<div class="card ' + (PS.red(c) ? 'red' : 'black') + ' ' + (cls || '') + '" data-c="' + c + '"' + (style ? ' style="' + style + '"' : '') + '>' +
       '<span class="idx tl">' + R + '<i>' + Su + '</i></span>' + center + '<span class="idx br">' + R + '<i>' + Su + '</i></span></div>';
   }
-  const cardLabel = (c) => '<b class="' + (PS.red(c) ? 'red' : '') + '">' + PS.label(c) + '</b>';
+  const cardLabel = (c) => (PS.isJ(c) ? '<b>🃏 jokera</b>' : '<b class="' + (PS.red(c) ? 'red' : '') + '">' + PS.label(c) + '</b>');
   const fmtTime = (ms) => { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
 
   function savedGame() {
@@ -149,9 +153,11 @@
     if (!g || g.done || !PS.canMove(g.s, a)) return false;
     g.hist.push(PS.clone(g.s));
     if (g.hist.length > HIST_MAX) g.hist.shift();
-    PS.apply(g.s, a);
-    g.hint = null;
+    const ev = PS.apply(g.s, a);
+    g.hint = null; g.msg = null; g.dead = false;
     if (!g.t0) g.t0 = Date.now();
+    // po odwróceniu talii sprawdź, czy z tej pozycji da się jeszcze wygrać
+    if (ev.recycled) { const r = PS.solve(g.s, { maxNodes: 3000 }); g.dead = !r.solved && !r.limit; }
     render(opts);
     if (PS.won(g.s)) win();
     else saveGame();
@@ -164,7 +170,7 @@
     const moves = g.s.moves;
     g.s = g.hist.pop();
     g.s.moves = moves + 1; // cofnięcie też liczy się jako ruch
-    g.hint = null;
+    g.hint = null; g.msg = null; g.dead = false;
     render();
     saveGame();
   }
@@ -202,14 +208,17 @@
 
   /* --- podpowiedź --- */
   function findHint(s) {
-    const r = PS.solve(s, { maxNodes: 4000 });
+    const r = PS.solve(s, { maxNodes: 6000 });
     if (r.solved && r.moves.length) return { a: r.moves[0], sure: true };
+    // solver przejrzał wszystkie możliwości i nie znalazł wygranej – gra utknęła
+    if (!r.solved && !r.limit) return { dead: true };
     // bez pewnego rozwiązania: prosta kolejność ruchów
     const moves = PS.legalMoves(s);
     let best = null, bs = -1;
     for (const a of moves) {
       let sc = 0;
       if (a.t === 'draw') sc = 10;
+      else if (PS.isJ(PS.takeCards(s, a.from)[0])) continue; // jokera zostawiamy decyzji gracza
       else if (a.to.k === 'f') sc = a.from.k === 't' && s.tab[a.from.i].up.length === 1 && s.tab[a.from.i].down.length ? 90 : 60;
       else if (a.from.k === 't') {
         const t = s.tab[a.from.i];
@@ -224,17 +233,21 @@
 
   function hintText(h) {
     if (!h || h.none) return 'Nie ma już żadnego ruchu. Cofnij albo zacznij nowe rozdanie.';
+    if (h.dead) return DEAD;
     const a = h.a, s = pg.s;
-    if (a.t === 'draw') return s.stock.length ? 'Dobierz z talii' : 'Odwróć talię';
+    const unsure = h.sure ? '' : ' – ale nie widzę pewnej drogi do końca. Może trzeba cofnąć kilka ruchów.';
+    if (a.t === 'draw') return (s.stock.length ? 'Dobierz z talii' : 'Odwróć talię') + unsure;
     const c = PS.takeCards(s, a.from)[0];
+    if (PS.isJ(c) && a.to.k === 'f') return 'Odłóż jokera na stos bazowy – nie jest już potrzebny' + unsure;
     let where;
     if (a.to.k === 'f') where = 'na stos bazowy';
     else {
       const t = s.tab[a.to.i];
       where = t.up.length ? 'na ' + cardLabel(t.up[t.up.length - 1]) : 'na wolne miejsce';
     }
-    return 'Przełóż ' + cardLabel(c) + (a.from.n > 1 ? ' (z kartami na niej)' : '') + ' ' + where + (h.sure ? '' : ' – nie widzę pewnej drogi do końca');
+    return 'Przełóż ' + cardLabel(c) + (a.from.n > 1 ? ' (z kartami na niej)' : '') + ' ' + where + unsure;
   }
+  const DEAD = 'Z tej pozycji nie da się już ułożyć pasjansa. Cofnij kilka ruchów albo zacznij nowe rozdanie.';
 
   /* --- rysowanie --- */
   function layout() {
@@ -317,7 +330,10 @@
     const moves = PS.legalMoves(s);
     let status = '';
     if (g.hint) status = '<span class="hint-text">💡 ' + hintText(g.hint) + '</span>';
+    else if (g.msg) status = g.msg;
+    else if (g.dead) status = '<span class="warn">⚠️ ' + DEAD + '</span>';
     else if (!moves.length && !g.done) status = 'Nie ma już ruchów. Cofnij albo zacznij nowe rozdanie.';
+    else if (!s.jout && s.stock.concat(s.waste).includes(PS.JOKER)) status = 'W talii jest joker 🃏 – pasuje na każdą kartę.';
     else if (s.passesMax) status = 'Przejście przez talię ' + Math.min(s.passes + 1, s.passesMax) + ' z ' + s.passesMax;
     const actions =
       '<button class="btn" data-act="pUndo" ' + (g.hist.length && !g.done ? '' : 'disabled') + '>↶ Cofnij</button>' +
@@ -430,6 +446,11 @@
     if (!g) return;
     if (!d.moved) {
       // dotknięcie: najlepsze miejsce
+      if (PS.isJ(d.cards[0])) {
+        g.msg = '🃏 Joker pasuje wszędzie – przeciągnij go na wybraną kolumnę albo na stos bazowy, żeby go odłożyć.';
+        render({ noAnim: true });
+        return;
+      }
       const to = PS.autoTarget(g.s, d.from);
       if (!to || !doMove({ t: 'move', from: d.from, to })) shake(d.els);
       return;
@@ -517,9 +538,11 @@
         '<li>Kartę ze stosu bazowego można zdjąć z powrotem do kolumny.</li></ul>' +
       '<h3>Sterowanie</h3><ul><li><b>Dotknij</b> karty – sama trafi w najlepsze miejsce (najpierw stos bazowy).</li>' +
         '<li>Albo <b>przeciągnij</b> ją palcem tam, gdzie chcesz.</li><li><b>↶ Cofnij</b> cofa ruch, <b>💡</b> podpowiada następny, <b>Dokończ ✨</b> układa resztę, gdy wszystko jest odkryte.</li></ul>' +
-      '<h3>Poziomy</h3><ul><li><b>Łatwy:</b> po 1 karcie z talii, bez limitu przejść, każde rozdanie da się ułożyć.</li>' +
-        '<li><b>Średni:</b> po 3 karty, bez limitu przejść, każde rozdanie da się ułożyć.</li>' +
-        '<li><b>Trudny:</b> po 3 karty, najwyżej 3 przejścia przez talię, rozdanie losowe – nie zawsze da się je ułożyć.</li></ul>' +
+      '<h3>Joker 🃏</h3><p>Na łatwym i średnim poziomie w talii jest jeden joker. Można go położyć na <b>dowolnej</b> odkrytej karcie albo na wolnym miejscu w kolumnach, a na niego – dowolną kartę. Gdy nie jest już potrzebny, przeciągnij go na stos bazowy – zniknie z gry. Jokera się przeciąga (dotknięcie go nie przenosi).</p>' +
+      '<h3>Poziomy</h3><ul><li><b>Łatwy:</b> po 1 karcie z talii, bez limitu przejść, z jokerem, każde rozdanie da się ułożyć.</li>' +
+        '<li><b>Średni:</b> po 3 karty, bez limitu przejść, z jokerem, każde rozdanie da się ułożyć.</li>' +
+        '<li><b>Trudny:</b> po 3 karty, najwyżej 3 przejścia przez talię, bez jokera, rozdanie losowe – nie zawsze da się je ułożyć.</li></ul>' +
+      '<h3>Gdy utkniesz</h3><p>Rozdanie, które da się ułożyć, może utknąć po niefortunnych ruchach. Po odwróceniu talii gra sprawdza, czy z danej pozycji da się jeszcze wygrać, i ostrzega, jeśli nie. Wtedy cofnij kilka ruchów – 💡 też to wykrywa.</p>' +
       '<h3>Wynik</h3><p>Liczą się czas (zegar rusza po pierwszym ruchu) i liczba ruchów; cofnięcie też jest ruchem. Gra przerwana nowym rozdaniem albo poddana liczy się jako nieułożona. Wyjście do menu zapisuje grę.</p>' +
       '</div>';
   }
