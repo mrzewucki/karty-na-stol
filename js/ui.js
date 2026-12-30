@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.8.0';
+  const VERSION = '0.8.1';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -33,7 +33,6 @@
     medium: 'Liczy karty i rozgrywa w myślach setki wariantów. Nie podgląda Twoich kart.',
     hard: 'Planuje kilka ruchów naprzód, przewiduje Twoje odpowiedzi i nie marnuje mocnych kart. Nie podgląda Twoich kart.',
   };
-  const TIME_TITLE = { win: 'Wygrana na czas!', survived: 'Koniec czasu', loss: 'Koniec czasu – ostatnie miejsce' };
   const OUTCOME = {
     win: { emoji: '🏆', label: 'Wygrana', title: 'Wygrana!' },
     survived: { emoji: '👍', label: 'Bez PANA', title: 'Udało się uniknąć PANA' },
@@ -131,8 +130,7 @@
         '<h1>PAN</h1><p>gra w karty</p></div>' +
         '<nav class="menu-btns">' +
           (saved ? '<button class="btn primary" data-act="resume">▶ Kontynuuj partię<small>' +
-            saved.players.length + ' graczy · ' + M.LEVEL_NAMES[saved.level] + ' · rozdanie ' + saved.dealNo +
-            (saved.timeLimit ? ' · ⏱ ' + (saved.timeUp ? 'ostatnie' : fmtClock(M.timeLeft(saved))) : '') + '</small></button>' : '') +
+            saved.players.length + ' graczy · ' + M.LEVEL_NAMES[saved.level] + ' · rozdanie ' + saved.dealNo + '</small></button>' : '') +
           '<button class="btn ' + (saved ? '' : 'primary') + '" data-act="setup">Nowa gra</button>' +
           '<div class="row2"><button class="btn" data-act="records">🏆 Rekordy</button>' +
           '<button class="btn" data-act="stats">📊 Statystyki</button></div>' +
@@ -163,8 +161,6 @@
           '<small>Ty i ' + (n - 1) + ' ' + plural(n - 1, 'komputer', 'komputery', 'komputerów') + '. Każdy dostaje ' + 24 / n + ' kart.</small></div>' +
         '<div class="field"><span class="label">Poziom komputera</span>' + seg('level', [['easy', 'Łatwy'], ['medium', 'Średni'], ['hard', 'Trudny']]) +
           '<small>' + LEVEL_DESC[st.level] + ' Punkty ×' + M.LEVEL_MULT[st.level] + '.</small></div>' +
-        '<div class="field"><span class="label">Czas gry</span>' + seg('minutes', [[0, 'Bez limitu'], [7, '7 min'], [10, '10 min'], [15, '15 min']]) +
-          '<small>' + (st.minutes ? 'Po ' + st.minutes + ' minutach bieżące rozdanie jest ostatnim. Wygrywa ten, kto ma najmniej literek. Zegar stoi w pauzie i między rozdaniami.' : 'Gra toczy się, aż ktoś zbierze P‑A‑N.') + '</small></div>' +
         '<div class="field row"><label>Wariant „piki cofane”<small>Gdy na wierzchu stosu wyląduje pik, kolejka wraca do poprzedniego gracza.</small></label>' +
           '<button class="toggle ' + (st.spadesBack ? 'on' : '') + '" data-act="toggle" data-key="spadesBack" aria-label="Piki cofane"></button></div>' +
       '</div>' +
@@ -176,49 +172,13 @@
   /* ---------- partia ---------- */
   function stopGame() {
     if (game && game.waiting) game.waiting(null);
-    if (game && game.clock) clearInterval(game.clock);
     game = null;
-  }
-
-  /* ---------- gra na czas ---------- */
-  const fmtClock = (ms) => {
-    const t = Math.ceil(ms / 1000);
-    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
-  };
-
-  function clockHTML(m) {
-    if (!m.timeLimit) return '<span class="ic"></span>';
-    const left = M.timeLeft(m);
-    return '<span class="clock' + (m.timeUp ? ' up' : left < 60000 ? ' low' : '') + '" id="clock">' + (m.timeUp ? '⏰ 0:00' : '⏱ ' + fmtClock(left)) + '</span>';
-  }
-
-  function startClock(g) {
-    if (!g.m.timeLimit) return;
-    let last = Date.now();
-    g.clock = setInterval(() => {
-      if (game !== g) { clearInterval(g.clock); return; }
-      const t = Date.now();
-      const dt = Math.min(t - last, 1000); // po uśpieniu telefonu nie doliczamy przerwy
-      last = t;
-      const s = g.m.state;
-      if (g.paused || document.hidden || !s || s.done || g.m.over || view.name !== 'game') return;
-      if (M.addTime(g.m, dt)) {
-        g.toast = { text: '⏰ Czas minął! To rozdanie jest ostatnie.', until: Date.now() + 3500 };
-        S.save(data);
-        if (g.waiting) renderGame();
-      }
-      const el = $('#clock');
-      if (el) {
-        const html = clockHTML(g.m);
-        if (el.outerHTML !== html) el.outerHTML = html;
-      }
-    }, 250);
   }
 
   function startNew() {
     const prof = S.profile(data);
     const st = data.settings;
-    const m = M.create({ players: st.players, level: st.level, spadesBack: st.spadesBack, minutes: st.minutes, name: prof.name, avatar: prof.avatar });
+    const m = M.create({ players: st.players, level: st.level, spadesBack: st.spadesBack, name: prof.name, avatar: prof.avatar });
     M.startDeal(m);
     data.saved = m;
     S.save(data);
@@ -241,7 +201,6 @@
     closeOverlay();
     view.name = 'game';
     game = { m, waiting: null, hint: null, bubbles: {}, fast: false, toast: null };
-    startClock(game);
     renderGame();
     loop(game);
   }
@@ -470,8 +429,8 @@
       '<div class="game">' +
         '<header class="g-top">' +
           '<button class="ic" data-act="pause" aria-label="Menu">☰</button>' +
-          '<div class="g-title">Rozdanie <b>' + m.dealNo + '</b>' + (m.timeUp ? ' · <b class="last">ostatnie</b>' : '') + ' · ' + M.LEVEL_NAMES[m.level] + (m.spadesBack ? ' · piki cofane' : '') + '</div>' +
-          clockHTML(m) +
+          '<div class="g-title">Rozdanie <b>' + m.dealNo + '</b> · ' + M.LEVEL_NAMES[m.level] + (m.spadesBack ? ' · piki cofane' : '') + '</div>' +
+          '<span class="ic"></span>' +
         '</header>' +
         '<section class="opps">' + opps + '</section>' +
         '<section class="table">' + toast +
@@ -619,11 +578,9 @@
       text: M.LETTERS.slice(0, m.players[p].letters).join('') || 'bez liter',
     }));
     overlay(
-      '<div class="result-emoji">' + (r.timeUp ? '⏰' : o.emoji) + '</div>' +
-      '<h3>' + (r.timeUp ? TIME_TITLE[r.outcome] : o.title) + '</h3>' +
-      '<p>' + (r.surrendered ? 'Partia poddana.' : r.timeUp
-        ? 'Czas minął. ' + (r.outcome === 'win' ? 'Masz najmniej literek!' : r.loser === 0 ? 'Masz najwięcej literek.' : esc(m.players[r.loser].name) + ' ma najwięcej literek.') + ' Rozdań: ' + r.deals + '.'
-        : (r.loser === 0 ? 'Komplet literek.' : esc(m.players[r.loser].name) + ' ma komplet: P‑A‑N.') + ' Rozdań: ' + r.deals + '.') + '</p>' +
+      '<div class="result-emoji">' + o.emoji + '</div>' +
+      '<h3>' + o.title + '</h3>' +
+      '<p>' + (r.surrendered ? 'Partia poddana.' : (r.loser === 0 ? 'Komplet literek.' : esc(m.players[r.loser].name) + ' ma komplet: P‑A‑N.') + ' Rozdań: ' + r.deals + '.') + '</p>' +
       list +
       '<div class="gain">' + r.score + ' pkt' + (r.bonus ? ' <small>(w tym premia ' + r.bonus + ')</small>' : '') + '</div>' +
       res.news.map((t) => '<div class="newrec">⭐ ' + esc(t) + '</div>').join('') +
@@ -689,7 +646,7 @@
       const top = data.top.slice(0, 10);
       body = top.length ? '<div class="list">' + top.map((t, i) =>
         '<div class="li ' + (i < 3 ? 'gold' : '') + '"><span class="n">' + (['🥇', '🥈', '🥉'][i] || i + 1) + '</span>' +
-        '<span class="who"><b>' + esc(t.avatar) + ' ' + esc(t.name) + '</b><small>' + OUTCOME[t.outcome].emoji + ' ' + t.players + ' graczy · ' + M.LEVEL_NAMES[t.level] + (t.minutes ? ' · ⏱ ' + t.minutes + ' min' : '') + ' · ' + t.deals + ' rozd. · ' + fmtDate(t.date) + '</small></span>' +
+        '<span class="who"><b>' + esc(t.avatar) + ' ' + esc(t.name) + '</b><small>' + OUTCOME[t.outcome].emoji + ' ' + t.players + ' graczy · ' + M.LEVEL_NAMES[t.level] + ' · ' + t.deals + ' rozd. · ' + fmtDate(t.date) + '</small></span>' +
         '<span class="sc">' + t.score + '<small>pkt</small></span></div>').join('') + '</div>'
         : '<div class="empty">Nie ma jeszcze wyników.<br>Rozegraj pierwszą partię!</div>';
     } else if (tab === 'players') {
@@ -744,7 +701,7 @@
         '<div class="section-t">Ostatnie partie</div>' +
         (hist.length ? '<div class="list">' + hist.map((h) =>
           '<div class="li"><span class="n">' + OUTCOME[h.outcome].emoji + '</span><span class="who"><b>' + OUTCOME[h.outcome].label + (h.surrendered ? ' (poddana)' : '') + '</b><small>' +
-          h.players + ' graczy · ' + M.LEVEL_NAMES[h.level] + (h.minutes ? ' · ⏱ ' + h.minutes + ' min' : '') + ' · ' + h.deals + ' rozd. · literki: ' + (M.LETTERS.slice(0, h.letters).join('') || '–') + ' · ' + fmtDate(h.date) + '</small></span>' +
+          h.players + ' graczy · ' + M.LEVEL_NAMES[h.level] + ' · ' + h.deals + ' rozd. · literki: ' + (M.LETTERS.slice(0, h.letters).join('') || '–') + ' · ' + fmtDate(h.date) + '</small></span>' +
           '<span class="sc">' + h.score + '<small>pkt</small></span></div>').join('') + '</div>' : '<div class="empty">Brak rozegranych partii.</div>') +
       '</div></div>');
   }
@@ -762,7 +719,6 @@
         '<li>Kto nie może albo nie chce położyć karty, <b>bierze 3 wierzchnie karty</b> ze stosu. 9♥ nigdy nie jest brana: przy małym stosie bierze się wszystko oprócz niej.</li>' +
       '</ul>' +
       '<h3>Remis</h3><p>Jeśli ostatni gracz z kartami może jednym ruchem wyłożyć całą rękę (jedną kartę albo czwórkę), robi to i nikt nie dostaje literki.</p>' +
-      '<h3>Gra na czas</h3><p>Możesz wybrać czas gry: 7, 10 albo 15 minut. Zegar odlicza tylko czas rozdań (stoi w pauzie i między rozdaniami). Gdy czas minie, bieżące rozdanie jest dogrywane do końca i partia się kończy. Wygrywa ten, kto ma najmniej literek, a przy równej liczbie – kto zajmował lepsze miejsca w rozdaniach. Przegrywa ostatni w tej kolejności. Jeśli ktoś wcześniej zbierze P‑A‑N, partia kończy się od razu.</p>' +
       '<h3>Wariant „piki cofane”</h3><p>Gdy na wierzchu stosu wyląduje pik (wyłożony albo odkryty po wzięciu kart), kolejka wraca do poprzedniego gracza. Kładąc kilka kart naraz (czwórkę albo trzy dziewiątki), sam wybierasz, czy pik ląduje na wierzchu i cofa kolejkę, czy pod inną kartą, i wtedy gra idzie dalej normalnie.</p>' +
       '<h3>Punkty</h3><p>Za każde rozdanie bez literki dostajesz punkty: im wcześniej się pozbędziesz kart, tym więcej. Na koniec partii jest premia za uniknięcie PANA i duża premia za partię bez żadnej literki. Wyższy poziom komputera i więcej graczy dają mnożnik.</p>' +
       '<p class="note">Cała talia jest rozdawana po równo. W wariancie z pikami liczy się karta, która po ruchu leży na wierzchu stosu.</p>' +
@@ -808,7 +764,7 @@
     set(el) {
       const k = el.dataset.key;
       let v = el.dataset.val;
-      if (k === 'players' || k === 'minutes') v = +v;
+      if (k === 'players') v = +v;
       data.settings[k] = v;
       S.save(data);
       applyTheme();

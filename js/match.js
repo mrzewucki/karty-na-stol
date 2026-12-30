@@ -31,10 +31,6 @@
       startedAt: Date.now(),
       level: cfg.level,
       spadesBack: !!cfg.spadesBack,
-      // Gra na czas: limit w ms (0 = bez limitu), czas rozdań, czy czas minął.
-      timeLimit: (cfg.minutes || 0) * 60000,
-      elapsed: 0,
-      timeUp: false,
       players,
       dealNo: 0,
       deals: [],
@@ -76,27 +72,9 @@
 
     const loser = m.players.findIndex((p) => p.letters >= 3);
     if (loser >= 0) finishMatch(m, loser);
-    else if (m.timeUp) finishMatch(m, null);
     return summary;
   }
 
-  /** Pozostały czas gry w ms (Infinity bez limitu). */
-  function timeLeft(m) {
-    return m.timeLimit ? Math.max(0, m.timeLimit - (m.elapsed || 0)) : Infinity;
-  }
-
-  /** Dolicza czas rozdania; zwraca true, gdy właśnie minął limit. */
-  function addTime(m, ms) {
-    if (!m.timeLimit || m.timeUp || m.over) return false;
-    m.elapsed = (m.elapsed || 0) + ms;
-    if (m.elapsed >= m.timeLimit) { m.timeUp = true; return true; }
-    return false;
-  }
-
-  /**
-   * Koniec partii. loser = kto ma P‑A‑N; null = minął czas i przegrywa
-   * ostatni w rankingu.
-   */
   function finishMatch(m, loser) {
     m.over = true;
     // Ranking: mniej literek lepiej, potem lepsze miejsca w rozdaniach.
@@ -104,8 +82,6 @@
       const A = m.players[a], B = m.players[b];
       return A.letters - B.letters || A.placeSum - B.placeSum || a - b;
     });
-    const timeUp = loser === null;
-    if (timeUp) loser = ranking[ranking.length - 1];
     const me = m.players[0];
     const humanRank = ranking.indexOf(0);
     let bonus = 0;
@@ -121,7 +97,6 @@
       score: me.points,
       deals: m.dealNo,
       endedAt: Date.now(),
-      timeUp,
     };
   }
 
@@ -136,5 +111,5 @@
     };
   }
 
-  G.PAN.Match = { create, startDeal, closeDeal, surrender, timeLeft, addTime, LETTERS, LEVEL_NAMES, LEVEL_MULT, dealPoints };
+  G.PAN.Match = { create, startDeal, closeDeal, surrender,LETTERS, LEVEL_NAMES, LEVEL_MULT, dealPoints };
 })(typeof window !== 'undefined' ? window : globalThis);
