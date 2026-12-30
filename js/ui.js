@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.4.0';
+  const VERSION = '0.5.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -719,11 +719,12 @@
       '<div class="field"><span class="label">Kto gra?</span><div class="profiles">' +
         profs.map((p) => '<div class="prof ' + (p.name === data.profile ? 'on' : '') + '">' +
           '<button class="nm" data-act="profile" data-name="' + esc(p.name) + '"><span class="av">' + esc(p.avatar) + '</span> ' + esc(p.name) + '</button>' +
+          '<button class="ren" data-act="renProfile" data-name="' + esc(p.name) + '" aria-label="Zmień imię">✎</button>' +
           (profs.length > 1 ? '<button class="del" data-act="delProfile" data-name="' + esc(p.name) + '" aria-label="Usuń">✕</button>' : '') + '</div>').join('') +
       '</div>' +
       '<div class="addprof"><input id="newName" maxlength="16" placeholder="Nowy gracz – imię" autocomplete="off"><button class="btn primary" data-act="addProfile">Dodaj</button></div>' +
       '<div class="avatars">' + S.AVATARS.map((a) => '<button class="' + (a === view.newAvatar ? 'on' : '') + '" data-act="avatar" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
-      '<small>Każdy gracz ma osobne statystyki. Wybierz awatar, wpisz imię i dodaj. Dotknij awatara przy aktywnym graczu, by go zmienić.</small></div>' +
+      '<small>Każdy gracz ma osobne statystyki. Wybierz awatar, wpisz imię i dodaj. Dotknij aktywnego gracza, by zmienić mu awatar na zaznaczony, a ✎, by zmienić imię.</small></div>' +
       '<div class="field row"><label>Podświetlaj dozwolone karty</label><button class="toggle ' + (st.hints ? 'on' : '') + '" data-act="toggle" data-key="hints"></button></div>' +
       '<div class="field"><span class="label">Tempo komputera</span>' + seg('speed', [['slow', 'Wolno'], ['normal', 'Normalnie'], ['fast', 'Szybko']]) + '</div>' +
       '<div class="field"><span class="label">Kolor stołu</span>' + seg('theme', [['green', 'Zielony'], ['navy', 'Granat'], ['wine', 'Bordo'], ['wood', 'Drewno']]) + '</div>' +
@@ -792,6 +793,21 @@
       if (err) { overlay('<p>' + err + '</p><button class="btn" data-act="close">OK</button>', true); return; }
       settings();
     },
+    renProfile(el) {
+      view.renName = el.dataset.name;
+      overlay('<h3>Zmień imię</h3>' +
+        '<input id="renName" class="ren-input" maxlength="16" autocomplete="off" value="' + esc(view.renName) + '">' +
+        '<p class="ren-err"></p>' +
+        '<div class="btns2"><button class="btn" data-act="close">Anuluj</button><button class="btn primary" data-act="doRenProfile">Zapisz</button></div>', true);
+      const inp = $('#renName');
+      inp.focus();
+      inp.select();
+    },
+    doRenProfile() {
+      const err = S.renameProfile(data, view.renName, $('#renName').value);
+      if (err) { $('.ren-err').textContent = err; return; }
+      settings();
+    },
     delProfile(el) { view.delName = el.dataset.name; confirmBox('Usunąć gracza ' + esc(el.dataset.name) + ' i wszystkie jego wyniki?', 'doDelProfile', 'Usuń'); },
     doDelProfile() { S.removeProfile(data, view.delName); settings(); },
     askReset() { confirmBox('Wszystkie wyniki, rekordy i gracze zostaną usunięci.', 'doReset', 'Usuń'); },
@@ -808,6 +824,7 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'newName') actions.addProfile();
+    if (e.key === 'Enter' && e.target.id === 'renName') actions.doRenProfile();
   });
   // zapis przy chowaniu aplikacji
   document.addEventListener('visibilitychange', () => { if (document.hidden) S.save(data); });

@@ -186,6 +186,9 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
 .prof .av { font-size: 24px; }
 .prof .nm { flex: 1; font-weight: 600; text-align: left; }
 .prof .del { width: 34px; height: 34px; border-radius: 50%; color: var(--red); font-size: 18px; }
+.prof .ren { width: 34px; height: 34px; border-radius: 50%; font-size: 20px; opacity: 0.75; }
+.ren-input { width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); color: var(--text); font-size: 18px; -webkit-user-select: text; user-select: text; }
+.sheet .ren-err { color: #ff8a8a; min-height: 1.4em; margin: 6px 0 4px; }
 .addprof { display: flex; gap: 8px; margin-top: 10px; }
 .addprof input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--text); -webkit-user-select: text; user-select: text; }
 .addprof .btn { width: auto; min-height: 44px; }

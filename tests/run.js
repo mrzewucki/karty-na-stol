@@ -139,6 +139,30 @@ while (!m.over && dealsPlayed < 200) {
 ok(m.over && m.players.some((p) => p.letters === 3), 'partia kończy się na PAN');
 ok(m.result.ranking[m.result.ranking.length - 1] === m.result.loser, 'przegrany na końcu rankingu');
 
+// --- zapis: zmiana imienia gracza ---
+{
+  const S = P.Store;
+  const d = S.load();
+  d.history.push({ name: 'Gracz', score: 10 }, { name: 'Inny', score: 5 });
+  d.top.push({ name: 'Gracz', score: 10 });
+  d.saved = { over: false, players: [{ name: 'Gracz' }] };
+  S.addProfile(d, 'Ola', '👩');
+  d.profile = 'Gracz';
+  d.profiles.Gracz.wins = 7;
+  eq(S.renameProfile(d, 'Gracz', '  Marcin  '), null, 'zmiana imienia się udaje');
+  eq(Object.keys(d.profiles), ['Marcin', 'Ola'], 'kolejność graczy bez zmian');
+  eq(d.profiles.Marcin.name, 'Marcin', 'nowe imię w profilu');
+  eq(d.profiles.Marcin.wins, 7, 'statystyki zostają');
+  eq(d.profile, 'Marcin', 'aktywny gracz z nowym imieniem');
+  eq(d.history.map((h) => h.name), ['Marcin', 'Inny'], 'historia z nowym imieniem');
+  eq(d.top[0].name, 'Marcin', 'rekordy z nowym imieniem');
+  eq(d.saved.players[0].name, 'Marcin', 'przerwana partia z nowym imieniem');
+  eq(S.renameProfile(d, 'Marcin', 'Ola'), 'Taki gracz już jest.', 'nie można zająć imienia innego gracza');
+  eq(S.renameProfile(d, 'Marcin', '   '), 'Podaj imię.', 'puste imię odrzucone');
+  eq(S.renameProfile(d, 'Marcin', 'Marcin'), null, 'to samo imię nic nie psuje');
+  eq(Object.keys(d.profiles), ['Marcin', 'Ola'], 'po nieudanych próbach bez zmian');
+}
+
 print('');
 print((failed ? '❌ ' : '✅ ') + passed + ' testów zaliczonych, ' + failed + ' nieudanych');
 

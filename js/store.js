@@ -65,6 +65,31 @@
     return null;
   }
 
+  /** Zmienia imię gracza; statystyki, historia, rekordy i przerwana partia idą za nim. */
+  function renameProfile(data, oldName, newName) {
+    newName = String(newName || '').trim().slice(0, 16);
+    if (!newName) return 'Podaj imię.';
+    if (!data.profiles[oldName]) return 'Nie ma takiego gracza.';
+    if (newName === oldName) return null;
+    if (data.profiles[newName]) return 'Taki gracz już jest.';
+    const profiles = {};
+    for (const k of Object.keys(data.profiles)) {
+      if (k === oldName) {
+        profiles[newName] = data.profiles[k];
+        profiles[newName].name = newName;
+      } else {
+        profiles[k] = data.profiles[k];
+      }
+    }
+    data.profiles = profiles;
+    for (const e of data.history) if (e.name === oldName) e.name = newName;
+    for (const e of data.top) if (e.name === oldName) e.name = newName;
+    if (data.saved && data.saved.players[0].name === oldName) data.saved.players[0].name = newName;
+    if (data.profile === oldName) data.profile = newName;
+    save(data);
+    return null;
+  }
+
   function removeProfile(data, name) {
     if (Object.keys(data.profiles).length <= 1) return;
     delete data.profiles[name];
@@ -140,5 +165,5 @@
     return defaults();
   }
 
-  G.PAN.Store = { load, save, profile, addProfile, removeProfile, recordMatch, resetAll, AVATARS };
+  G.PAN.Store = { load, save, profile, addProfile, renameProfile, removeProfile, recordMatch, resetAll, AVATARS };
 })(typeof window !== 'undefined' ? window : globalThis);

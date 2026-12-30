@@ -6,4 +6,4 @@ cd "$(dirname "$0")/.." || exit 1
 JSC=/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc
 PRE=""
 [ "$1" = "--sila" ] && PRE="-e globalThis.STRENGTH=1"
-exec "$JSC" $PRE js/engine.js js/ai.js js/match.js tests/run.js
+exec "$JSC" $PRE js/engine.js js/ai.js js/match.js js/store.js tests/run.js
