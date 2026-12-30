@@ -8,6 +8,7 @@ Na ekranie startowym wybiera się grę. Na razie dostępna jest **PAN**,
 kolejne gry będą dochodzić.
 
 - 2–4 graczy (Ty i komputery), trzy poziomy trudności, wariant „piki cofane”.
+- Gra na czas: 7, 10 albo 15 minut; po upływie czasu wygrywa ten, kto ma najmniej literek.
 - Literki P‑A‑N, punkty, lista najlepszych wyników, rekordy, statystyki, kilku graczy na jednym telefonie.
 - Bez zależności i bez budowania: czysty HTML, CSS i JavaScript.
 

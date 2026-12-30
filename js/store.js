@@ -14,7 +14,7 @@
       version: 1,
       profile: 'Gracz',
       profiles: { Gracz: newProfile('Gracz', '🙂') },
-      settings: { players: 3, level: 'medium', spadesBack: false, speed: 'normal', hints: true, theme: 'green' },
+      settings: { players: 3, level: 'medium', spadesBack: false, minutes: 0, speed: 'normal', hints: true, theme: 'green' },
       history: [],
       top: [],
       saved: null,
@@ -142,6 +142,7 @@
       id: m.id, name: p.name, avatar: p.avatar, score: r.score, outcome: r.outcome,
       players: m.players.length, level: m.level, deals: r.deals, letters: me.letters,
       spadesBack: m.spadesBack, date: r.endedAt, surrendered: !!r.surrendered,
+      minutes: m.timeLimit ? m.timeLimit / 60000 : 0, timeUp: !!r.timeUp,
     };
     data.history.unshift(entry);
     if (data.history.length > HISTORY_SIZE) data.history.length = HISTORY_SIZE;

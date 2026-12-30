@@ -1,5 +1,5 @@
 /* Karty na stół — działanie bez internetu. Zmień CACHE przy każdym wydaniu. */
-const CACHE = 'karty-0.7.0';
+const CACHE = 'karty-0.8.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/engine.js', 'js/ai.js', 'js/match.js', 'js/store.js', 'js/ui.js',

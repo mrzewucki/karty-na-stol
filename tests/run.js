@@ -166,6 +166,38 @@ while (!m.over && dealsPlayed < 200) {
 ok(m.over && m.players.some((p) => p.letters === 3), 'partia kończy się na PAN');
 ok(m.result.ranking[m.result.ranking.length - 1] === m.result.loser, 'przegrany na końcu rankingu');
 
+// --- gra na czas ---
+{
+  const mt = M.create({ players: 3, level: 'easy', name: 'Test', minutes: 7 });
+  eq(mt.timeLimit, 420000, 'limit 7 minut');
+  eq(M.timeLeft(mt), 420000, 'na starcie cały czas');
+  ok(!M.addTime(mt, 419000), 'przed limitem czas nie mija');
+  eq(M.timeLeft(mt), 1000, 'zostaje sekunda');
+  ok(M.addTime(mt, 2000), 'czas mija');
+  eq(M.timeLeft(mt), 0, 'po limicie zostaje zero');
+  ok(!M.addTime(mt, 1000), 'czas mija tylko raz');
+  // rozdanie dogrywane do końca, potem koniec partii
+  const st = M.startDeal(mt, rng(5));
+  while (!st.done) P.applyMove(st, P.AI.chooseMove(st, st.turn, 'easy', { rng: rng(6) }));
+  M.closeDeal(mt);
+  ok(mt.over && mt.result.timeUp, 'po upływie czasu partia kończy się po rozdaniu');
+  const lp = mt.players[mt.result.loser];
+  ok(mt.players.every((p) => p.letters <= lp.letters), 'przegrywa ten z największą liczbą literek');
+  eq(mt.result.ranking[mt.result.ranking.length - 1], mt.result.loser, 'przegrany na końcu rankingu (czas)');
+  const mn = M.create({ players: 2, level: 'easy', name: 'Test' });
+  eq(M.timeLeft(mn), Infinity, 'bez limitu czasu');
+  ok(!M.addTime(mn, 1e9), 'bez limitu czas nigdy nie mija');
+  // przy remisie w literkach decydują miejsca
+  const mr = M.create({ players: 3, level: 'easy', name: 'Test', minutes: 10 });
+  mr.players[0].placeSum = 1; mr.players[1].placeSum = 5; mr.players[2].placeSum = 3;
+  M.addTime(mr, 600000);
+  const s3 = M.startDeal(mr, rng(9));
+  s3.done = true; s3.order = [0, 2, 1]; s3.loser = null; s3.remis = true;
+  M.closeDeal(mr);
+  eq(mr.result.ranking, [0, 2, 1], 'ranking po miejscach przy równych literkach');
+  eq(mr.result.outcome, 'win', 'wygrana na czas');
+}
+
 // --- zapis: zmiana imienia gracza ---
 {
   const S = P.Store;
