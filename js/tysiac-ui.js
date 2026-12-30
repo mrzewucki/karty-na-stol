@@ -78,6 +78,8 @@
           '<small>Ty i ' + (n - 1) + ' ' + k.plural(n - 1, 'komputer', 'komputery', 'komputerów') + '. ' + info + '</small></div>' +
         '<div class="field"><span class="label">Poziom komputera</span>' + seg('level', [['easy', 'Łatwy'], ['medium', 'Średni'], ['hard', 'Trudny']]) +
           '<small>' + LEVEL_DESC[st.level] + '</small></div>' +
+        '<div class="field"><span class="label">Meldunek w pierwszej lewie</span>' + seg('meldFirst', [[false, 'Nie'], [true, 'Tak']]) +
+          '<small>' + (st.meldFirst ? 'Grający może zameldować już przy pierwszym wyjściu.' : 'Meldować można dopiero od drugiej lewy.') + '</small></div>' +
         '<div class="field"><small>Gra do 1000 punktów. Beczka od 800, bomba raz na partię, obowiązek przebijania. Szczegóły w zasadach.</small></div>' +
       '</div>' +
       '<div class="start"><button class="btn primary big" data-act="tStart">Rozdaj karty</button></div>' +
@@ -88,7 +90,7 @@
   /* ---------------- partia ---------------- */
   function startNew() {
     const st = td().settings;
-    const m = T.createMatch({ players: st.players, level: st.level, name: prof().name, avatar: prof().avatar });
+    const m = T.createMatch({ players: st.players, level: st.level, meldFirst: !!st.meldFirst, name: prof().name, avatar: prof().avatar });
     T.startDeal(m);
     td().saved = m;
     K().save();
@@ -330,7 +332,7 @@
         }
         case 'play': {
           const lead = !s.trick.length;
-          status = lead ? (s.trickNo === 0 ? 'Wychodzisz. W pierwszej lewie nie można meldować.' : 'Wychodzisz. Król albo dama z parą to meldunek.') : 'Dołóż kartę (do koloru, przebijając, jeśli możesz)';
+          status = lead ? (s.trickNo === 0 && !s.meldFirst ? 'Wychodzisz. W pierwszej lewie nie można meldować.' : 'Wychodzisz. Król albo dama z parą to meldunek.') : 'Dołóż kartę (do koloru, przebijając, jeśli możesz)';
           if (g.hint) status = '<span class="hint-text">💡 Zagraj ' + cardLabel(g.hint) + (T.isMeld(s, me, g.hint) ? ' (meldunek)' : '') + '</span>';
           if (g.noMeld !== null && g.noMeld !== undefined) status = '<span class="warn-text">W pierwszej lewie nie ma meldunku: ' + cardLabel(g.noMeld) + ' to zwykła karta, a atutu nie będzie. Dotknij jej jeszcze raz, żeby zagrać.</span>';
           actions = '<button class="btn ic" data-act="tHint" aria-label="Podpowiedź">💡</button>';
@@ -412,7 +414,7 @@
         return;
       }
       // w pierwszej lewie król/dama z parą nie są meldunkiem – ostrzeż przed zagraniem
-      const pair = !s.trick.length && s.trickNo === 0 && (T.rank(c) === T.KING || T.rank(c) === T.QUEEN) && T.hasMarriage(s.hands[me], T.suit(c));
+      const pair = !s.trick.length && s.trickNo === 0 && !s.meldFirst && (T.rank(c) === T.KING || T.rank(c) === T.QUEEN) && T.hasMarriage(s.hands[me], T.suit(c));
       if (pair && g.noMeld !== c) { g.noMeld = c; return render(); }
       g.noMeld = null;
       return submit({ t: 'play', c });
@@ -556,6 +558,7 @@
   }
 
   function rulesHTML() {
+    const mf = tg ? !!tg.m.meldFirst : !!td().settings.meldFirst;
     return '<div class="rules">' +
       '<h3>Cel gry</h3><p>Zdobyć jako pierwszy <b>1000 punktów</b>. Punkty zdobywa się za karty wzięte w lewach i za meldunki.</p>' +
       '<h3>Karty i punkty</h3><p>Talia 24 kart. Starszeństwo w kolorze: 9, W, D, K, 10, A. Punkty: <b>A 11, 10 10, K 4, D 3, W 2, 9 0</b> – razem 120.</p>' +
@@ -570,7 +573,7 @@
       '<h3>Bomba</h3><p>Raz na partię grający może zrezygnować z rozdania: sam nic nie traci, a obrońcy dostają po 60 punktów.</p>' +
       '<h3>Rozgrywka</h3><ul><li>Pierwszą lewę zaczyna grający. Lewę bierze najwyższa karta w kolorze wyjścia albo najwyższy atut.</li>' +
         '<li>Trzeba <b>dołożyć do koloru</b> i <b>przebić</b>, jeśli się da. Bez koloru trzeba dać <b>atut</b> (i przebić atut, jeśli się da). Dopiero bez koloru i atutu – dowolną kartę.</li>' +
-        '<li><b>Meldunek:</b> wychodząc królem albo damą, mając drugą kartę pary, zgłaszasz meldunek – dostajesz jego punkty, a ten kolor staje się atutem (do następnego meldunku). W pierwszej lewie nie można meldować. Karty, którymi możesz zameldować, mają znaczek 👑.</li></ul>' +
+        '<li><b>Meldunek:</b> wychodząc królem albo damą, mając drugą kartę pary, zgłaszasz meldunek – dostajesz jego punkty, a ten kolor staje się atutem (do następnego meldunku). ' + (mf ? 'W tej partii można meldować już w pierwszej lewie' : 'W pierwszej lewie nie można meldować') + ' (zmienisz to w ustawieniach nowej gry). Karty, którymi możesz zameldować, mają znaczek 👑.</li></ul>' +
       '<h3>Liczenie punktów</h3><ul><li>Grający, który zdobył co najmniej tyle, ile zagrał, dopisuje sobie kontrakt; jeśli nie – odejmuje go.</li>' +
         '<li>Obrońcy dopisują swoje punkty zaokrąglone do dziesiątek (końcówka 5 w górę).</li></ul>' +
       '<h3>Beczka</h3><ul><li>Od <b>800</b> punktów jest się na beczce. Punkty z obrony nie wprowadzą nikogo ponad 800.</li>' +
@@ -600,7 +603,7 @@
     tSet(el) {
       const st = td().settings;
       const key = el.dataset.key;
-      st[key] = key === 'players' ? +el.dataset.val : el.dataset.val;
+      st[key] = key === 'players' ? +el.dataset.val : key === 'meldFirst' ? el.dataset.val === 'true' : el.dataset.val;
       K().save();
       setup();
     },

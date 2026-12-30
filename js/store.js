@@ -26,7 +26,7 @@
 
   /* ---- tysiąc: osobne statystyki, historia, wyniki i przerwana partia ---- */
   function tysiacDefaults() {
-    return { stats: {}, history: [], top: [], saved: null, settings: { players: 3, level: 'medium' } };
+    return { stats: {}, history: [], top: [], saved: null, settings: { players: 3, level: 'medium', meldFirst: false } };
   }
   function newTStats() {
     return {

@@ -72,7 +72,7 @@
   function leadH(s, p, legal) {
     const h = s.hands[p];
     // Meldunek: zagraj damę z najcenniejszej pary.
-    if (s.trickNo > 0) {
+    if (s.trickNo > 0 || s.meldFirst) {
       let best = -1;
       for (let su = 0; su < 4; su++) if (hasMarriage(h, su) && (best < 0 || MELD[su] > MELD[best])) best = su;
       if (best >= 0) return QUEEN * 4 + best;

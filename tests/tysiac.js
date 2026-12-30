@@ -100,6 +100,20 @@
   s = playState(['K♥ D♥ 9♠', 'A♣ 9♣ W♣', '10♣ K♣ D♣'], -1, [], 0);
   s.trickNo = 0;
   ok(!T.isMeld(s, 0, C('K♥')), 'w pierwszej lewie nie można meldować');
+  s.meldFirst = true;
+  ok(T.isMeld(s, 0, C('K♥')), 'z opcją meldunek już w pierwszej lewie');
+  ok(T.clone(s).meldFirst, 'kopia stanu zachowuje opcję');
+  T.apply(s, { t: 'play', c: C('K♥') });
+  eq([s.trump, s.meldPts[0]], [0, 100], 'meldunek w pierwszej lewie: punkty i atut');
+  s = playState(['K♥ D♥ 9♠', 'A♣ 9♣ W♣', '10♣ K♣ D♣'], -1, [], 0);
+  s.trickNo = 0; s.meldFirst = true;
+  ok(T.isMeld(s, 0, AI.chooseAction(s, 0, 'easy', { rng: () => 0.99 }).c), 'łatwy komputer melduje w pierwszej lewie, gdy wolno');
+  {
+    const m = T.createMatch({ players: 2, level: 'easy', name: 'Test', meldFirst: true, rng: rng(5) });
+    ok(m.meldFirst && T.startDeal(m, rng(6)).meldFirst, 'opcja partii przechodzi do rozdania');
+    const m2 = T.createMatch({ players: 2, level: 'easy', name: 'Test', rng: rng(5) });
+    ok(!T.startDeal(m2, rng(6)).meldFirst, 'domyślnie bez meldunku w pierwszej lewie');
+  }
 
   // --- całe rozdania komputerów: legalność i punkty ---
   for (let i = 0; i < 60; i++) {

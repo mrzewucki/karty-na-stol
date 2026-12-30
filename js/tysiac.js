@@ -50,7 +50,7 @@
   const round10 = (x) => Math.round(x / 10) * 10;
   const handPts = (cards) => cards.reduce((a, c) => a + pts(c), 0);
 
-  /** Nowe rozdanie dla k = 2 albo 3 graczy. opts: { rng, canBomb: [bool…] } */
+  /** Nowe rozdanie dla k = 2 albo 3 graczy. opts: { rng, canBomb: [bool…], meldFirst } */
   function deal(k, opts) {
     opts = opts || {};
     if (k !== 2 && k !== 3) throw new Error('Rozdanie gra 2 albo 3 graczy');
@@ -73,6 +73,7 @@
       declarer: -1,
       contract: 0,
       canBomb: opts.canBomb ? opts.canBomb.slice() : new Array(k).fill(true),
+      meldFirst: !!opts.meldFirst, // meldunek dozwolony już w pierwszej lewie
       bomb: false,
       musikIdx: -1,       // 2 graczy: który musik wybrany
       given: [],          // 3 graczy: [karta dla następnego, karta dla kolejnego]
@@ -102,7 +103,7 @@
       musik: s.k === 3 ? s.musik.slice() : s.musik.map((m) => m.slice()),
       phase: s.phase, turn: s.turn, bid: s.bid, bidder: s.bidder,
       passed: s.passed.slice(), bids: s.bids.slice(),
-      declarer: s.declarer, contract: s.contract, canBomb: s.canBomb.slice(), bomb: s.bomb,
+      declarer: s.declarer, contract: s.contract, canBomb: s.canBomb.slice(), bomb: s.bomb, meldFirst: s.meldFirst,
       musikIdx: s.musikIdx, given: s.given.slice(), discard: s.discard.slice(),
       trump: s.trump,
       trick: s.trick.map((t) => ({ p: t.p, c: t.c })),
@@ -154,7 +155,7 @@
   }
 
   /** Czy zagranie karty c (na wyjściu) będzie meldunkiem. */
-  const isMeld = (s, p, c) => !s.trick.length && s.trickNo > 0 &&
+  const isMeld = (s, p, c) => !s.trick.length && (s.trickNo > 0 || s.meldFirst) &&
     (rank(c) === KING || rank(c) === QUEEN) && hasMarriage(s.hands[p], suit(c));
 
   function choose2(cards) {
@@ -361,6 +362,7 @@
       game: 'tysiac',
       startedAt: Date.now(),
       level: cfg.level,
+      meldFirst: !!cfg.meldFirst,
       players,
       dealer: Math.floor((cfg.rng || Math.random)() * n),
       dealNo: 0,
@@ -387,7 +389,7 @@
   function startDeal(m, rng) {
     m.dealNo++;
     m.seats = activeSeats(m);
-    m.state = deal(m.seats.length, { rng, canBomb: m.seats.map((q) => !m.players[q].bombUsed) });
+    m.state = deal(m.seats.length, { rng, canBomb: m.seats.map((q) => !m.players[q].bombUsed), meldFirst: m.meldFirst });
     return m.state;
   }
 
