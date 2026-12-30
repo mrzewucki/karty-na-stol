@@ -309,7 +309,9 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
 .hand .card.ok { cursor: pointer; }
 .hand.hints .card.ok { top: 4px; box-shadow: 0 0 0 2px rgba(244, 201, 93, 0.9), 0 6px 14px rgba(0, 0, 0, 0.35); }
 .hand.hints .card.no { filter: brightness(0.62) saturate(0.7); }
-.hand .card.hinted { top: -4px; box-shadow: 0 0 0 3px #8ef0a8, 0 0 18px rgba(142, 240, 168, 0.8); }
+/* podpowiedź 💡 – mocniejsza niż podświetlenie dozwolonych kart */
+.hand .card.hinted, .hand.hints .card.ok.hinted { top: -14px; filter: none; box-shadow: 0 0 0 3px #8ef0a8, 0 0 18px rgba(142, 240, 168, 0.85); }
+.status .hint-text { color: #8ef0a8; font-weight: 600; }
 .hand .card:active.ok { transform: translateY(-6px); }
 .hand .card.shake { animation: shake 0.35s; }
 .hand .card.gone { visibility: hidden; }

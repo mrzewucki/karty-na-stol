@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.6.0';
+  const VERSION = '0.6.1';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -374,6 +374,7 @@
       if (!s.stack.length) status = 'Masz <b>9♥</b>, zaczynasz! Dotknij jej.';
       else if (mustDraw) status = 'Nie masz czym przebić <b>' + P.cardLabel(top) + '</b>, weź karty.';
       else status = 'Twój ruch: karta od <b>' + P.RANKS[P.rank(top)] + '</b> w górę' + (canDraw ? ' albo weź karty' : '');
+      if (g.hint && s.stack.length) status = '<span class="hint-text">💡 ' + hintText(g.hint) + '</span>';
     } else if (humanOut) {
       status = 'Jesteś bez kart 🎉 Czekamy, kto zostanie z kartami…';
     } else {
@@ -490,6 +491,16 @@
       opts.map((mv, i) => '<button class="btn ' + (mv.cards.length > 1 ? 'primary' : '') + '" data-act="choose" data-i="' + i + '">' + moveLabel(mv) + '</button>').join('') +
       '<button class="btn" data-act="close">Anuluj</button>'
     );
+  }
+
+  /** Podpowiedź słowami, np. „połóż 10♠”, „weź karty”, „połóż czwórkę, D♣ na wierzchu (bez cofania)”. */
+  function hintText(mv) {
+    if (mv.t === 'draw') return 'Weź karty';
+    if (mv.cards.length === 1) return 'Połóż <b>' + P.cardLabel(mv.cards[0]) + '</b>';
+    const what = mv.cards.length === 3 ? 'trzy dziewiątki' : 'czwórkę';
+    if (mv.spadeTop === undefined) return 'Połóż ' + what;
+    const top = P.playOrder(mv);
+    return 'Połóż ' + what + ', <b>' + P.cardLabel(top[top.length - 1]) + '</b> na wierzchu' + (mv.spadeTop ? ' (kolejka się cofa)' : ' (bez cofania)');
   }
 
   function hint() {
