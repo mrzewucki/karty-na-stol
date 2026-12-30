@@ -37,7 +37,6 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 | `js/ai.js` | komputer: łatwy, średni, trudny (Monte Carlo bez podglądania kart) |
 | `js/match.js` | partia: literki, punkty, ranking |
 | `js/store.js` | zapis: gracze, statystyki, historia, rekordy |
-| `js/sound.js` | dźwięki syntezowane w Web Audio |
 | `js/ui.js` | ekrany, przebieg gry, animacje |
 | `sw.js` | pamięć podręczna do gry bez internetu (zmień `CACHE` przy wydaniu) |
 

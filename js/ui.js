@@ -3,8 +3,8 @@
  */
 (function (G) {
   'use strict';
-  const P = G.PAN, M = P.Match, S = P.Store, Snd = P.Sound;
-  const VERSION = '0.3.0';
+  const P = G.PAN, M = P.Match, S = P.Store;
+  const VERSION = '0.4.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -44,7 +44,6 @@
 
   function applyTheme() {
     document.body.className = 'theme-' + data.settings.theme;
-    Snd.setEnabled(data.settings.sound);
   }
 
   function show(html) {
@@ -240,20 +239,14 @@
 
   function onEvent(g, ev) {
     if (ev.t === 'draw') {
-      Snd.draw();
       bubble(g, ev.p, 'bierze ' + ev.cards.length);
     } else if (ev.cards.length > 1) {
-      Snd.quad();
       bubble(g, ev.p, ev.cards.length === 3 ? 'trzy dziewiątki!' : 'czwórka!');
-    } else {
-      Snd.card();
     }
     if (ev.out) {
-      if (ev.p === 0) Snd.out();
       bubble(g, ev.p, 'bez kart! 🎉');
     }
     if (ev.back) {
-      Snd.back();
       const who = g.m.state.turn === 0 ? 'Ciebie' : esc(g.m.players[g.m.state.turn].name);
       g.toast = { text: '♠ Pik! Kolejka wraca: ' + who, until: Date.now() + 1500 };
     }
@@ -430,7 +423,7 @@
         '<header class="g-top">' +
           '<button class="ic" data-act="pause" aria-label="Menu">☰</button>' +
           '<div class="g-title">Rozdanie <b>' + m.dealNo + '</b> · ' + M.LEVEL_NAMES[m.level] + (m.spadesBack ? ' · piki cofane' : '') + '</div>' +
-          '<button class="ic" data-act="sound" aria-label="Dźwięk">' + (data.settings.sound ? '🔊' : '🔇') + '</button>' +
+          '<span class="ic"></span>' +
         '</header>' +
         '<section class="opps">' + opps + '</section>' +
         '<section class="table">' + toast +
@@ -460,7 +453,6 @@
     const s = g.m.state;
     const opts = P.legalMoves(s, 0).filter((mv) => mv.t === 'play' && mv.cards.includes(c));
     if (!opts.length) {
-      Snd.wrong();
       el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
       const st = $('.status');
       if (st && s.stack.length) st.innerHTML = P.cardLabel(c) + ' jest za słaba na <b>' + P.cardLabel(P.topCard(s)) + '</b>';
@@ -474,7 +466,6 @@
     const g = game;
     if (!g || !g.waiting) return;
     closeOverlay();
-    Snd.unlock();
     g.waiting(move);
   }
 
@@ -527,11 +518,9 @@
     let head;
     if (sum.remis) {
       head = '<div class="big-letter remis">=</div><p>Remis! ' + (sum.order[n - 1] === 0 ? 'Twoje ostatnie karty poszły' : 'Ostatnie karty gracza ' + esc(m.players[sum.order[n - 1]].name) + ' poszły') + ' jednym ruchem. Nikt nie dostaje literki.</p>';
-      Snd.win();
     } else {
       const loser = m.players[sum.loser];
       head = '<div class="big-letter">' + sum.letter + '</div><p>' + (sum.loser === 0 ? 'Dostajesz' : esc(loser.name) + ' dostaje') + ' literkę <b>' + sum.letter + '</b>.</p>';
-      if (sum.loser === 0) Snd.letter(); else Snd.out();
     }
     const list = placesHTML(m, sum.order, (p, i) => {
       const L = M.LETTERS.slice(0, m.players[p].letters).join('') || '–';
@@ -561,7 +550,7 @@
     const r = m.result;
     const o = OUTCOME[r.outcome];
     view.name = 'game';
-    if (r.outcome === 'win') { Snd.win(); confetti(); } else if (r.outcome === 'loss') Snd.lose(); else Snd.out();
+    if (r.outcome === 'win') confetti();
     const list = placesHTML(m, r.ranking, (p) => ({
       medal: p === r.loser ? '💀' : null,
       text: M.LETTERS.slice(0, m.players[p].letters).join('') || 'bez liter',
@@ -735,7 +724,6 @@
       '<div class="addprof"><input id="newName" maxlength="16" placeholder="Nowy gracz – imię" autocomplete="off"><button class="btn primary" data-act="addProfile">Dodaj</button></div>' +
       '<div class="avatars">' + S.AVATARS.map((a) => '<button class="' + (a === view.newAvatar ? 'on' : '') + '" data-act="avatar" data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
       '<small>Każdy gracz ma osobne statystyki. Wybierz awatar, wpisz imię i dodaj. Dotknij awatara przy aktywnym graczu, by go zmienić.</small></div>' +
-      '<div class="field row"><label>Dźwięki</label><button class="toggle ' + (st.sound ? 'on' : '') + '" data-act="toggle" data-key="sound"></button></div>' +
       '<div class="field row"><label>Podświetlaj dozwolone karty</label><button class="toggle ' + (st.hints ? 'on' : '') + '" data-act="toggle" data-key="hints"></button></div>' +
       '<div class="field"><span class="label">Tempo komputera</span>' + seg('speed', [['slow', 'Wolno'], ['normal', 'Normalnie'], ['fast', 'Szybko']]) + '</div>' +
       '<div class="field"><span class="label">Kolor stołu</span>' + seg('theme', [['green', 'Zielony'], ['navy', 'Granat'], ['wine', 'Bordo'], ['wood', 'Drewno']]) + '</div>' +
@@ -772,7 +760,6 @@
     choose(el) { const g = game; if (g && g.choices) submit(g.choices[+el.dataset.i]); },
     close() { closeOverlay(); if (game) game.paused = false; },
     pause() { if (game) game.paused = true; pause(); },
-    sound() { data.settings.sound = !data.settings.sound; S.save(data); applyTheme(); renderGame(); },
     skip() { if (game) { game.fast = true; renderGame(); } },
     nextDeal,
     matchOver() { if (game) finishMatch(game.m); },
@@ -812,16 +799,12 @@
   };
 
   document.addEventListener('click', (e) => {
-    Snd.unlock();
     const card = e.target.closest('.hand .card');
     if (card) { onCardTap(card); return; }
     const t = e.target.closest('[data-act]');
     if (!t) return;
     const fn = actions[t.dataset.act];
-    if (fn) {
-      if (!['draw', 'choose'].includes(t.dataset.act)) Snd.tap();
-      fn(t);
-    }
+    if (fn) fn(t);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.id === 'newName') actions.addProfile();

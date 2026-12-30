@@ -14,7 +14,7 @@
       version: 1,
       profile: 'Gracz',
       profiles: { Gracz: newProfile('Gracz', '🙂') },
-      settings: { players: 3, level: 'medium', spadesBack: false, sound: true, speed: 'normal', hints: true, theme: 'green' },
+      settings: { players: 3, level: 'medium', spadesBack: false, speed: 'normal', hints: true, theme: 'green' },
       history: [],
       top: [],
       saved: null,
