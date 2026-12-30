@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.5.1';
+  const VERSION = '0.5.2';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -196,6 +196,7 @@
 
   function runGame(m) {
     stopGame();
+    closeOverlay();
     view.name = 'game';
     game = { m, waiting: null, hint: null, bubbles: {}, fast: false, toast: null };
     renderGame();
