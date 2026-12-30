@@ -326,7 +326,10 @@
       const other = moves.find((a) => a.t !== 'play');
       const hintOther = g.hint && g.hint.t !== 'play' ? 'hinted' : '';
       if (moves.length > 1 && !g.sel.length) actions += '<button class="btn ic" data-act="mHint" aria-label="Podpowiedź">💡</button>';
-      if (h.length >= 2) actions += '<button class="btn mk ' + (g.makao ? 'on' : '') + '" data-act="mMakao">' + (g.makao ? 'Makao! ✓' : 'Makao!') + '</button>';
+      // „Makao!” tylko wtedy, gdy jakimś ruchem można zostać z jedną kartą
+      const canMakao = moves.some((a) => a.t === 'play' && h.length - a.cards.length === 1);
+      if (!canMakao) g.makao = false;
+      if (canMakao) actions += '<button class="btn mk ' + (g.makao ? 'on' : '') + '" data-act="mMakao">' + (g.makao ? 'Makao! ✓' : 'Makao!') + '</button>';
       if (g.sel.length) actions += '<button class="btn primary" data-act="mPlay">Połóż' + (g.sel.length > 1 ? ' ' + g.sel.length : '') + '</button>';
       else if (other) {
         const label = other.t === 'pass' ? 'Pas' : other.t === 'wait' ? 'Czekam' : s.attack > 0 ? 'Weź ' + s.attack : 'Dobierz';
@@ -576,7 +579,7 @@
         '<li><b>W</b> (walet) – żądanie wartości 5–10 albo bez żądania. Wszyscy, łącznie z żądającym, kładą żądaną wartość albo waleta (zmienia żądanie). Kto nie ma, dobiera kartę. Żądanie trwa jedną pełną kolejkę.</li>' +
         '<li><b>A</b> (as) – zmiana koloru. Następni kładą żądany kolor albo asa, aż ktoś położy kartę w tym kolorze.</li>' +
         '<li><b>D</b> (dama) – dama na wszystko, wszystko na damę (gdy nie trwa atak, czekanie ani żądanie).</li></ul>' +
-      '<h3>Makao</h3><p>Zostając z <b>jedną kartą</b>, trzeba powiedzieć „makao” – dotknij przycisku <b>Makao!</b> przed położeniem karty. Kto zapomni, bierze <b>5 kart karnych</b>. Komputer na łatwym poziomie też czasem zapomina.</p>' +
+      '<h3>Makao</h3><p>Zostając z <b>jedną kartą</b>, trzeba powiedzieć „makao” – dotknij przycisku <b>Makao!</b> przed położeniem przedostatniej karty. Przycisk pojawia się tylko wtedy, gdy Twój ruch może zostawić Ci jedną kartę. Kto zapomni, bierze <b>5 kart karnych</b>. Komputer na łatwym poziomie też czasem zapomina.</p>' +
       '<h3>Punkty karne</h3><p>Rozdanie kończy się, gdy ktoś pozbędzie się kart. Pozostali liczą karty na ręce: <b>2–10</b> według wartości, <b>W, D, K</b> po 10, <b>A</b> 11.</p>' +
       '<h3>Wskazówki</h3><ul><li>Zachowaj karty waleczne na obronę, a czwórki i dwójki rzucaj, gdy przeciwnikowi zostaje mało kart.</li>' +
         '<li>Pozbywaj się w pierwszej kolejności asów i figur – dają najwięcej punktów karnych.</li><li>💡 podpowiada ruch, który wybrałby trudny komputer.</li></ul>' +
@@ -609,7 +612,14 @@
     mPlay: playSel,
     mReq(el) { if (mg && mg.sel.length) submit({ t: 'play', cards: mg.sel.slice(), req: +el.dataset.v }); },
     mCancel() { if (mg) { mg.pick = null; mg.sel = []; render(); } },
-    mMakao() { if (mg) { mg.makao = !mg.makao; render(); } },
+    mMakao() {
+      const g = mg;
+      if (!g || !g.waiting) return;
+      const h = g.m.state.hands[meOf(g.m)];
+      if (!MK.legalMoves(g.m.state, meOf(g.m)).some((a) => a.t === 'play' && h.length - a.cards.length === 1)) return;
+      g.makao = !g.makao;
+      render();
+    },
     mDraw() {
       const g = mg;
       if (!g || !g.waiting) return;
