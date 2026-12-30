@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.10.1';
+  const VERSION = '0.10.2';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
