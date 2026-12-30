@@ -18,7 +18,70 @@
       history: [],
       top: [],
       saved: null,
+      tysiac: tysiacDefaults(),
     };
+  }
+
+  /* ---- tysiąc: osobne statystyki, historia, wyniki i przerwana partia ---- */
+  function tysiacDefaults() {
+    return { stats: {}, history: [], top: [], saved: null, settings: { players: 3, level: 'medium' } };
+  }
+  function newTStats() {
+    return {
+      matches: 0, wins: 0, losses: 0, deals: 0, played: 0, made: 0, bombs: 0,
+      bestScore: null, highestMade: 0, points: 0, streak: 0, bestStreak: 0,
+      byLevel: { easy: { m: 0, w: 0 }, medium: { m: 0, w: 0 }, hard: { m: 0, w: 0 } },
+    };
+  }
+  const tStats = (data, name) => data.tysiac.stats[name] || (data.tysiac.stats[name] = newTStats());
+
+  /** Zapisuje zakończoną partię tysiąca. Zwraca nowe rekordy. */
+  function recordTysiac(data, m) {
+    const p = profile(data);
+    const st = tStats(data, p.name);
+    const r = m.result;
+    const news = [];
+    st.matches++;
+    st.byLevel[m.level].m++;
+    if (r.outcome === 'win') {
+      st.wins++; st.byLevel[m.level].w++; st.streak++;
+      if (st.streak > st.bestStreak) { st.bestStreak = st.streak; if (st.streak >= 2) news.push('Najdłuższa seria wygranych: ' + st.streak); }
+    } else {
+      st.streak = 0;
+      if (r.outcome === 'loss') st.losses++;
+    }
+    for (const row of m.rows) {
+      if (row.sitOut === 0) continue;
+      st.deals++;
+      if (row.declarer === 0) {
+        if (row.bomb) st.bombs++;
+        else { st.played++; if (row.made) { st.made++; if (row.contract > st.highestMade) { if (st.highestMade) news.push('Najwyższy ugrany kontrakt: ' + row.contract); st.highestMade = row.contract; } } }
+      }
+    }
+    st.points += r.score;
+    if (st.bestScore === null || r.score > st.bestScore) {
+      if (st.bestScore !== null) news.push('Twój najlepszy wynik: ' + r.score + ' pkt');
+      st.bestScore = r.score;
+    }
+    const entry = {
+      id: m.id, name: p.name, avatar: p.avatar, score: r.score, outcome: r.outcome, place: r.humanRank + 1,
+      players: m.players.length, level: m.level, deals: r.deals, date: r.endedAt, surrendered: !!r.surrendered,
+    };
+    const t = data.tysiac;
+    t.history.unshift(entry);
+    if (t.history.length > HISTORY_SIZE) t.history.length = HISTORY_SIZE;
+    let topRank = -1;
+    if (!r.surrendered && r.score > 0) {
+      t.top.push(entry);
+      t.top.sort((a, b) => b.score - a.score || a.date - b.date);
+      if (t.top.length > TOP_SIZE) t.top.length = TOP_SIZE;
+      topRank = t.top.indexOf(entry);
+      if (topRank === 0 && t.top.length > 1) news.unshift('Nowy rekord wszech czasów!');
+      else if (topRank >= 0 && topRank < 10) news.push('Miejsce ' + (topRank + 1) + ' na liście najlepszych');
+    }
+    t.saved = null;
+    save(data);
+    return { news, topRank };
   }
 
   function newProfile(name, avatar) {
@@ -43,6 +106,7 @@
       if (!x.profiles[x.profile]) x.profile = Object.keys(x.profiles)[0];
       x.history = x.history || [];
       x.top = x.top || [];
+      x.tysiac = Object.assign(tysiacDefaults(), x.tysiac || {});
       return Object.assign(d, x);
     } catch (e) {
       return d;
@@ -85,6 +149,11 @@
     for (const e of data.history) if (e.name === oldName) e.name = newName;
     for (const e of data.top) if (e.name === oldName) e.name = newName;
     if (data.saved && data.saved.players[0].name === oldName) data.saved.players[0].name = newName;
+    const t = data.tysiac;
+    if (t.stats[oldName]) { t.stats[newName] = t.stats[oldName]; delete t.stats[oldName]; }
+    for (const e of t.history) if (e.name === oldName) e.name = newName;
+    for (const e of t.top) if (e.name === oldName) e.name = newName;
+    if (t.saved && t.saved.players[0].name === oldName) t.saved.players[0].name = newName;
     if (data.profile === oldName) data.profile = newName;
     save(data);
     return null;
@@ -96,6 +165,11 @@
     data.top = data.top.filter((t) => t.name !== name);
     data.history = data.history.filter((h) => h.name !== name);
     if (data.saved && data.saved.players[0].name === name) data.saved = null;
+    const t = data.tysiac;
+    delete t.stats[name];
+    t.top = t.top.filter((e) => e.name !== name);
+    t.history = t.history.filter((e) => e.name !== name);
+    if (t.saved && t.saved.players[0].name === name) t.saved = null;
     if (data.profile === name) data.profile = Object.keys(data.profiles)[0];
     save(data);
   }
@@ -165,5 +239,5 @@
     return defaults();
   }
 
-  G.PAN.Store = { load, save, profile, addProfile, renameProfile, removeProfile, recordMatch, resetAll, AVATARS };
+  G.PAN.Store = { load, save, profile, addProfile, renameProfile, removeProfile, recordMatch, resetAll, AVATARS, tStats, recordTysiac };
 })(typeof window !== 'undefined' ? window : globalThis);

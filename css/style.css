@@ -392,3 +392,54 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
 @media (min-width: 700px) and (min-height: 600px) {
   :root { --cw: 78px; --pw: 100px; }
 }
+
+/* ---------- tysiąc ---------- */
+.t-logo h1 { font-size: 64px; letter-spacing: 4px; }
+.su.red { color: #ff6b6b; }
+.su.black { color: var(--text); }
+.tgame .opp .tscore { font-size: 15px; font-weight: 700; color: var(--gold); }
+.barrel { font-size: 12px; font-weight: 600; color: #ffb15c; white-space: nowrap; }
+.tgame .backs .card.back { margin-left: -12px; }
+.tgame .table { justify-content: center; gap: 6px; }
+.tinfo { display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 24px; font-size: 14px; color: var(--muted); }
+.tinfo b { color: var(--text); }
+.trump { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.trump .su { font-size: 18px; }
+.trick { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.trow { display: flex; justify-content: center; gap: 10px; width: 100%; }
+.tslot { --cw: clamp(48px, 16vw, 70px); width: var(--cw); height: calc(var(--cw) * 1.42); border-radius: calc(var(--cw) * 0.12); border: 2px dashed rgba(255, 255, 255, 0.1); position: relative; }
+.trick.n3 .trow:first-child { gap: 28%; }
+.trick.n4 .trow:first-child { gap: 8%; }
+.tslot .card { position: absolute; left: -2px; top: -2px; }
+.tslot .card.win { box-shadow: 0 0 0 3px var(--gold), 0 0 18px rgba(244, 201, 93, 0.8); }
+.musik, .musik2 { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.musik > span { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.musik > div { display: flex; gap: 6px; }
+.musik .card { --cw: clamp(48px, 16vw, 70px); }
+.musik2 { flex-direction: row; gap: 30px; }
+.mpile { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; padding-left: 14px; }
+.mpile .card { --cw: 52px; }
+.mpile .card + .card { position: absolute; left: 0; top: 4px; transform: rotate(-8deg); }
+.mpile span { font-size: 12px; color: var(--muted); margin-top: 72px; }
+.thand .card.sel { top: -18px; box-shadow: 0 0 0 3px #8ef0a8, 0 0 18px rgba(142, 240, 168, 0.8); }
+.thand .card.fresh::after { content: ''; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #3a7bd5; }
+.me { position: relative; }
+.me .bubble.me-b { left: 50%; bottom: auto; top: -26px; transform: translateX(-50%); }
+.me-bar .tag { background: var(--gold); color: #3b2a05; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+.places .nm small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+.places .tot { font-weight: 700; min-width: 44px; text-align: right; }
+.places .xtra.plus { color: #8ef0a8; font-weight: 700; }
+.places .xtra.minus { color: #ff8a8a; font-weight: 700; }
+.ttable-wrap { max-height: 55vh; overflow: auto; margin: 6px 0; border-radius: 12px; background: rgba(0, 0, 0, 0.2); }
+.ttable { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.ttable th { position: sticky; top: 0; background: #1d2c24; padding: 6px 2px; font-size: 18px; }
+.ttable th small { display: block; font-size: 10px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70px; margin: 0 auto; }
+.ttable td { padding: 5px 2px; border-top: 1px solid var(--line); }
+.ttable td b { display: block; }
+.ttable td small { color: var(--muted); font-size: 11px; }
+.ttable td.decl small { color: var(--gold); font-weight: 700; }
+.ttable td.minus b { color: #ff8a8a; }
+@media (max-height: 700px) {
+  .tslot, .musik .card { --cw: 46px; }
+  .tgame .opp .av { font-size: 22px; }
+}
