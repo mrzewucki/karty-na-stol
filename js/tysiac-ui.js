@@ -332,6 +332,7 @@
           const lead = !s.trick.length;
           status = lead ? (s.trickNo === 0 ? 'Wychodzisz. W pierwszej lewie nie można meldować.' : 'Wychodzisz. Król albo dama z parą to meldunek.') : 'Dołóż kartę (do koloru, przebijając, jeśli możesz)';
           if (g.hint) status = '<span class="hint-text">💡 Zagraj ' + cardLabel(g.hint) + (T.isMeld(s, me, g.hint) ? ' (meldunek)' : '') + '</span>';
+          if (g.noMeld !== null && g.noMeld !== undefined) status = '<span class="warn-text">W pierwszej lewie nie ma meldunku: ' + cardLabel(g.noMeld) + ' to zwykła karta, a atutu nie będzie. Dotknij jej jeszcze raz, żeby zagrać.</span>';
           actions = '<button class="btn ic" data-act="tHint" aria-label="Podpowiedź">💡</button>';
           break;
         }
@@ -360,6 +361,8 @@
           if (g.sel.includes(c)) cls.push('sel');
           if (fresh.has(c)) cls.push('fresh');
           if (g.hint === c) cls.push('hinted');
+          if (g.noMeld === c) cls.push('nomeld');
+          if (legal && !s.trick.length && T.isMeld(s, me, c)) cls.push('meld');
           const topPx = ri === 0 ? null : Math.round(16 + ch * 0.62);
           handHTML += k.cardHTML(c, cls.join(' '), 'left:' + Math.round(x0 + i * st) + 'px;' + (topPx !== null ? 'top:' + topPx + 'px;' : '') + 'z-index:' + (ri * 50 + i + 1));
         });
@@ -408,6 +411,10 @@
         el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
         return;
       }
+      // w pierwszej lewie król/dama z parą nie są meldunkiem – ostrzeż przed zagraniem
+      const pair = !s.trick.length && s.trickNo === 0 && (T.rank(c) === T.KING || T.rank(c) === T.QUEEN) && T.hasMarriage(s.hands[me], T.suit(c));
+      if (pair && g.noMeld !== c) { g.noMeld = c; return render(); }
+      g.noMeld = null;
       return submit({ t: 'play', c });
     }
     if (s.phase === 'give' || s.phase === 'discard') {
@@ -563,7 +570,7 @@
       '<h3>Bomba</h3><p>Raz na partię grający może zrezygnować z rozdania: sam nic nie traci, a obrońcy dostają po 60 punktów.</p>' +
       '<h3>Rozgrywka</h3><ul><li>Pierwszą lewę zaczyna grający. Lewę bierze najwyższa karta w kolorze wyjścia albo najwyższy atut.</li>' +
         '<li>Trzeba <b>dołożyć do koloru</b> i <b>przebić</b>, jeśli się da. Bez koloru trzeba dać <b>atut</b> (i przebić atut, jeśli się da). Dopiero bez koloru i atutu – dowolną kartę.</li>' +
-        '<li><b>Meldunek:</b> wychodząc królem albo damą, mając drugą kartę pary, zgłaszasz meldunek – dostajesz jego punkty, a ten kolor staje się atutem (do następnego meldunku). W pierwszej lewie nie można meldować.</li></ul>' +
+        '<li><b>Meldunek:</b> wychodząc królem albo damą, mając drugą kartę pary, zgłaszasz meldunek – dostajesz jego punkty, a ten kolor staje się atutem (do następnego meldunku). W pierwszej lewie nie można meldować. Karty, którymi możesz zameldować, mają znaczek 👑.</li></ul>' +
       '<h3>Liczenie punktów</h3><ul><li>Grający, który zdobył co najmniej tyle, ile zagrał, dopisuje sobie kontrakt; jeśli nie – odejmuje go.</li>' +
         '<li>Obrońcy dopisują swoje punkty zaokrąglone do dziesiątek (końcówka 5 w górę).</li></ul>' +
       '<h3>Beczka</h3><ul><li>Od <b>800</b> punktów jest się na beczce. Punkty z obrony nie wprowadzą nikogo ponad 800.</li>' +
@@ -653,5 +660,6 @@
     },
   };
 
-  G.PAN.TUI = { menu, stop, render, onCard, actions, savedMatch, isPlaying: () => !!tg, unpause: () => { if (tg) tg.paused = false; } };
+  G.PAN.TUI = { menu, stop, render, onCard, actions, savedMatch, isPlaying: () => !!tg, unpause: () => { if (tg) tg.paused = false; },
+    _debug: { state: () => tg && tg.m.state, me: () => tg && myLocal(tg.m), waiting: () => !!(tg && tg.waiting), render } };
 })(window);

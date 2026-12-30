@@ -78,6 +78,7 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
   Potem ogłasza, ile gra (co najmniej tyle, ile wylicytował).
 - Trzeba dokładać do koloru i przebijać. Gdy nie ma się koloru, trzeba dać atut i przebić atutem, jeśli to możliwe.
 - Meldunek (król i dama tego samego koloru) zgłasza się, wychodząc jedną z tych kart. Nie można tego zrobić w pierwszej lewie.
+  Karty, którymi można teraz zameldować, mają znaczek 👑. Gdy w pierwszej lewie wychodzisz królem albo damą z parą, gra ostrzega, że to nie będzie meldunek, i czeka na drugie dotknięcie.
   Meldunek ustala atut: ♥ 100, ♦ 80, ♣ 60, ♠ 40.
 - Grający dostaje ± zadeklarowaną liczbę. Obrońcy dostają swoje punkty zaokrąglone do 10.
 - Beczka: od 800 pkt punkty dostaje się tylko za ugraną własną grę (jako obrońca nie można przekroczyć 800).

@@ -422,6 +422,9 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
 .mpile .card + .card { position: absolute; left: 0; top: 4px; transform: rotate(-8deg); }
 .mpile span { font-size: 12px; color: var(--muted); margin-top: 72px; }
 .thand .card.sel { top: -18px; box-shadow: 0 0 0 3px #8ef0a8, 0 0 18px rgba(142, 240, 168, 0.8); }
+.thand .card.meld::before { content: '👑'; position: absolute; left: 50%; top: -11px; transform: translateX(-50%); font-size: 15px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); z-index: 2; }
+.warn-text { color: #ffc46b; }
+.hand .card.nomeld, .hand.hints .card.ok.nomeld { top: -14px; filter: none; box-shadow: 0 0 0 3px #ffc46b, 0 0 18px rgba(255, 196, 107, 0.85); }
 .thand .card.fresh::after { content: ''; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #3a7bd5; }
 .me { position: relative; }
 .me .bubble.me-b { left: 50%; bottom: auto; top: -26px; transform: translateX(-50%); }
