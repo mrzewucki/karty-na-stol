@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.5.0';
+  const VERSION = '0.5.1';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -716,7 +716,7 @@
       '<button class="' + (st[key] === v ? 'on' : '') + '" data-act="set" data-key="' + key + '" data-val="' + v + '">' + l + '</button>').join('') + '</div>';
     const profs = Object.values(data.profiles);
     show('<div class="page">' + header('Ustawienia', view.settingsBack) + '<div class="scroll">' +
-      '<div class="field"><span class="label">Kto gra?</span><div class="profiles">' +
+      '<div class="field"><span class="label">Profile graczy na tym telefonie</span><div class="profiles">' +
         profs.map((p) => '<div class="prof ' + (p.name === data.profile ? 'on' : '') + '">' +
           '<button class="nm" data-act="profile" data-name="' + esc(p.name) + '"><span class="av">' + esc(p.avatar) + '</span> ' + esc(p.name) + '</button>' +
           '<button class="ren" data-act="renProfile" data-name="' + esc(p.name) + '" aria-label="Zmień imię">✎</button>' +
