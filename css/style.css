@@ -97,6 +97,28 @@ input { font: inherit; }
 .menu-btns { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .menu-btns .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .version { color: var(--muted); font-size: 11px; opacity: 0.6; }
+.logo.big h1 { font-size: 76px; letter-spacing: 10px; }
+.to-home { position: absolute; z-index: 5; top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); }
+
+/* wybór gry */
+.games { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.games-label { color: var(--muted); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; text-align: center; }
+.game-tile {
+  display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 14px; width: 100%;
+  padding: 12px 14px; border-radius: 18px; text-align: left;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.game-tile:active { background: rgba(0, 0, 0, 0.4); }
+.gt-ico { display: flex; justify-content: center; font-size: 30px; color: var(--muted); }
+.gt-ico .card { --cw: 44px; transform: rotate(-6deg); }
+.gt-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gt-txt b { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; color: var(--gold); letter-spacing: 2px; }
+.gt-txt small { color: rgba(246, 243, 234, 0.88); font-size: 14px; line-height: 1.3; }
+.gt-txt small.gt-meta { color: var(--muted); font-size: 12px; }
+.gt-meta em { font-style: normal; color: var(--gold); font-weight: 600; }
+.gt-go { font-size: 30px; color: var(--muted); }
+.game-tile.soon { opacity: 0.55; border-style: dashed; background: transparent; }
+.game-tile.soon b { color: var(--text); font-family: inherit; font-size: 17px; letter-spacing: 0; }
 
 /* ---------- strony ---------- */
 .page { flex: 1; display: flex; flex-direction: column; min-height: 0; width: 100%; max-width: 560px; margin: 0 auto; }
@@ -357,6 +379,7 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
   .opp .av { font-size: 22px; }
   .backs { height: 20px; margin: 2px 0; }
   .logo h1 { font-size: 38px; }
+  .logo.big h1 { font-size: 58px; }
   .menu { gap: 12px; }
   .btn { min-height: 46px; }
 }

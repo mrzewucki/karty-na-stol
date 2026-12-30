@@ -4,7 +4,8 @@ Gry karciane przeciwko komputerowi, zrobione jako aplikacja webowa
 na iPhone'a. Działa w Safari, można ją dodać do ekranu głównego,
 a wyniki zostają zapisane w telefonie.
 
-Na razie dostępna jest gra **PAN**, kolejne gry będą dochodzić.
+Na ekranie startowym wybiera się grę. Na razie dostępna jest **PAN**,
+kolejne gry będą dochodzić.
 
 - 2–4 graczy (Ty i komputery), trzy poziomy trudności, wariant „piki cofane”.
 - Literki P‑A‑N, punkty, lista najlepszych wyników, rekordy, statystyki, kilku graczy na jednym telefonie.

@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store, Snd = P.Sound;
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -39,7 +39,7 @@
 
   let data = S.load();
   let game = null;   // bieżąca partia: { m, waiting, hint, bubbles, fast, toast }
-  let view = { name: 'menu', tab: 'top', newAvatar: S.AVATARS[0] };
+  let view = { name: 'home', settingsBack: 'home', tab: 'top', newAvatar: S.AVATARS[0] };
   const sp = () => SPEEDS[data.settings.speed] || SPEEDS.normal;
 
   function applyTheme() {
@@ -81,17 +81,52 @@
     return { rot, dx, dy };
   }
 
-  /* ---------- menu ---------- */
-  function menu() {
-    stopGame();
-    view.name = 'menu';
+  /* ---------- wybór gry ---------- */
+  const GAMES = [
+    { id: 'pan', name: 'PAN', card: 0, players: '2–4 graczy', desc: 'Pozbądź się kart, zanim zbierzesz P‑A‑N.' },
+  ];
+
+  function savedMatch() {
     const prof = S.profile(data);
-    const saved = data.saved && !data.saved.over && data.saved.players[0].name === prof.name ? data.saved : null;
+    return data.saved && !data.saved.over && data.saved.players[0].name === prof.name ? data.saved : null;
+  }
+
+  function home() {
+    stopGame();
+    view.name = 'home';
+    view.settingsBack = 'home';
+    const prof = S.profile(data);
+    const saved = savedMatch();
     show(
       '<div class="menu">' +
         '<div class="logo"><div class="logo-cards">' + cardHTML(20, 'l') + cardHTML(0, 'm') + cardHTML(23, 'r') + '</div>' +
-        '<h1>Karty na stół</h1><p>gra w PANa</p></div>' +
+        '<h1>Karty na stół</h1><p>gry karciane</p></div>' +
         '<button class="profile-chip" data-act="settings">' + esc(prof.avatar) + ' ' + esc(prof.name) + ' ›</button>' +
+        '<nav class="games"><span class="games-label">Wybierz grę</span>' +
+          GAMES.map((gm) => '<button class="game-tile" data-act="openGame" data-game="' + gm.id + '">' +
+            '<span class="gt-ico">' + cardHTML(gm.card) + '</span>' +
+            '<span class="gt-txt"><b>' + gm.name + '</b><small>' + gm.desc + '</small>' +
+            '<small class="gt-meta">' + gm.players + (gm.id === 'pan' && saved ? ' · <em>partia w toku</em>' : '') + '</small></span>' +
+            '<span class="gt-go">›</span></button>').join('') +
+          '<div class="game-tile soon"><span class="gt-ico">＋</span><span class="gt-txt"><b>Kolejne gry</b><small>wkrótce</small></span></div>' +
+        '</nav>' +
+        '<button class="btn" data-act="settings">⚙️ Ustawienia</button>' +
+        '<div class="version">wersja ' + VERSION + '</div>' +
+      '</div>'
+    );
+  }
+
+  /* ---------- PAN: menu gry ---------- */
+  function menu() {
+    stopGame();
+    view.name = 'menu';
+    view.settingsBack = 'menu';
+    const saved = savedMatch();
+    show(
+      '<button class="back to-home" data-act="home" aria-label="Wybór gry">‹</button>' +
+      '<div class="menu">' +
+        '<div class="logo big"><div class="logo-cards">' + cardHTML(20, 'l') + cardHTML(0, 'm') + cardHTML(23, 'r') + '</div>' +
+        '<h1>PAN</h1><p>gra w karty</p></div>' +
         '<nav class="menu-btns">' +
           (saved ? '<button class="btn primary" data-act="resume">▶ Kontynuuj partię<small>' +
             saved.players.length + ' graczy · ' + M.LEVEL_NAMES[saved.level] + ' · rozdanie ' + saved.dealNo + '</small></button>' : '') +
@@ -106,8 +141,8 @@
     );
   }
 
-  function header(title) {
-    return '<header class="bar"><button class="back" data-act="menu" aria-label="Wróć">‹</button><h2>' + title + '</h2></header>';
+  function header(title, back) {
+    return '<header class="bar"><button class="back" data-act="' + (back || 'menu') + '" aria-label="Wróć">‹</button><h2>' + title + '</h2></header>';
   }
 
   /* ---------- nowa gra ---------- */
@@ -691,7 +726,7 @@
     const seg = (key, opts) => '<div class="seg">' + opts.map(([v, l]) =>
       '<button class="' + (st[key] === v ? 'on' : '') + '" data-act="set" data-key="' + key + '" data-val="' + v + '">' + l + '</button>').join('') + '</div>';
     const profs = Object.values(data.profiles);
-    show('<div class="page">' + header('Ustawienia') + '<div class="scroll">' +
+    show('<div class="page">' + header('Ustawienia', view.settingsBack) + '<div class="scroll">' +
       '<div class="field"><span class="label">Kto gra?</span><div class="profiles">' +
         profs.map((p) => '<div class="prof ' + (p.name === data.profile ? 'on' : '') + '">' +
           '<button class="nm" data-act="profile" data-name="' + esc(p.name) + '"><span class="av">' + esc(p.avatar) + '</span> ' + esc(p.name) + '</button>' +
@@ -711,7 +746,8 @@
 
   /* ---------- obsługa dotknięć ---------- */
   const actions = {
-    menu, setup, records, stats, rules, settings, resume,
+    home, menu, setup, records, stats, rules, settings, resume,
+    openGame() { menu(); },
     rematch: startNew,
     start: startNew,
     set(el) {
@@ -794,7 +830,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) S.save(data); });
 
   applyTheme();
-  menu();
+  home();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
