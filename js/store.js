@@ -20,6 +20,7 @@
       saved: null,
       tysiac: tysiacDefaults(),
       makao: makaoDefaults(),
+      pasjans: pasjansDefaults(),
     };
   }
 
@@ -47,6 +48,48 @@
     };
   }
   const mStats = (data, name) => data.makao.stats[name] || (data.makao.stats[name] = newMStats());
+
+  function pasjansDefaults() {
+    return { stats: {}, history: [], top: { easy: [], medium: [], hard: [] }, saved: null, settings: { level: 'easy' } };
+  }
+  function newPStats() {
+    const lv = () => ({ m: 0, w: 0, best: null, bestMoves: null });
+    return { games: 0, wins: 0, streak: 0, bestStreak: 0, time: 0, moves: 0, byLevel: { easy: lv(), medium: lv(), hard: lv() } };
+  }
+  const pStats = (data, name) => data.pasjans.stats[name] || (data.pasjans.stats[name] = newPStats());
+
+  /** Zapisuje rozegrany pasjans: { level, won, time (ms), moves, seed }. Zwraca nowe rekordy. */
+  function recordPasjans(data, g) {
+    const p = profile(data);
+    const st = pStats(data, p.name);
+    const b = st.byLevel[g.level];
+    const news = [];
+    st.games++; b.m++;
+    st.time += g.time; st.moves += g.moves;
+    if (g.won) {
+      st.wins++; b.w++; st.streak++;
+      if (st.streak > st.bestStreak) { st.bestStreak = st.streak; if (st.streak >= 2) news.push('Najdłuższa seria wygranych: ' + st.streak); }
+      if (b.best === null || g.time < b.best) { if (b.best !== null) news.push('Twój najlepszy czas na tym poziomie'); b.best = g.time; }
+      if (b.bestMoves === null || g.moves < b.bestMoves) { if (b.bestMoves !== null) news.push('Najmniej ruchów na tym poziomie: ' + g.moves); b.bestMoves = g.moves; }
+    } else st.streak = 0;
+    const entry = { name: p.name, avatar: p.avatar, level: g.level, won: !!g.won, time: g.time, moves: g.moves, date: Date.now() };
+    const t = data.pasjans;
+    t.history.unshift(entry);
+    if (t.history.length > HISTORY_SIZE) t.history.length = HISTORY_SIZE;
+    let topRank = -1;
+    if (g.won) {
+      const top = t.top[g.level];
+      top.push(entry);
+      top.sort((a, c) => a.time - c.time || a.moves - c.moves || a.date - c.date);
+      if (top.length > TOP_SIZE) top.length = TOP_SIZE;
+      topRank = top.indexOf(entry);
+      if (topRank === 0 && top.length > 1) news.unshift('Nowy rekord wszech czasów!');
+      else if (topRank >= 0 && topRank < 10) news.push('Miejsce ' + (topRank + 1) + ' na liście najszybszych');
+    }
+    t.saved = null;
+    save(data);
+    return { news, topRank };
+  }
 
   /** Zapisuje zakończoną partię makao. Lista najlepszych: wygrane, najmniej punktów karnych. */
   function recordMakao(data, m) {
@@ -169,6 +212,8 @@
       x.tysiac = Object.assign(tysiacDefaults(), x.tysiac || {});
       x.makao = Object.assign(makaoDefaults(), x.makao || {});
       x.makao.settings = Object.assign(makaoDefaults().settings, x.makao.settings);
+      x.pasjans = Object.assign(pasjansDefaults(), x.pasjans || {});
+      x.pasjans.top = Object.assign(pasjansDefaults().top, x.pasjans.top);
       return Object.assign(d, x);
     } catch (e) {
       return d;
@@ -221,6 +266,11 @@
     for (const e of mk.history) if (e.name === oldName) e.name = newName;
     for (const e of mk.top) if (e.name === oldName) e.name = newName;
     if (mk.saved && mk.saved.players[0].name === oldName) mk.saved.players[0].name = newName;
+    const ps = data.pasjans;
+    if (ps.stats[oldName]) { ps.stats[newName] = ps.stats[oldName]; delete ps.stats[oldName]; }
+    for (const e of ps.history) if (e.name === oldName) e.name = newName;
+    for (const l of Object.keys(ps.top)) for (const e of ps.top[l]) if (e.name === oldName) e.name = newName;
+    if (ps.saved && ps.saved.name === oldName) ps.saved.name = newName;
     if (data.profile === oldName) data.profile = newName;
     save(data);
     return null;
@@ -242,6 +292,11 @@
     mk.top = mk.top.filter((e) => e.name !== name);
     mk.history = mk.history.filter((e) => e.name !== name);
     if (mk.saved && mk.saved.players[0].name === name) mk.saved = null;
+    const ps = data.pasjans;
+    delete ps.stats[name];
+    for (const l of Object.keys(ps.top)) ps.top[l] = ps.top[l].filter((e) => e.name !== name);
+    ps.history = ps.history.filter((e) => e.name !== name);
+    if (ps.saved && ps.saved.name === name) ps.saved = null;
     if (data.profile === name) data.profile = Object.keys(data.profiles)[0];
     save(data);
   }
@@ -311,5 +366,5 @@
     return defaults();
   }
 
-  G.PAN.Store = { load, save, profile, addProfile, renameProfile, removeProfile, recordMatch, resetAll, AVATARS, tStats, recordTysiac, mStats, recordMakao };
+  G.PAN.Store = { load, save, profile, addProfile, renameProfile, removeProfile, recordMatch, resetAll, AVATARS, tStats, recordTysiac, mStats, recordMakao, pStats, recordPasjans };
 })(typeof window !== 'undefined' ? window : globalThis);

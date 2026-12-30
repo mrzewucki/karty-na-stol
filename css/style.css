@@ -474,3 +474,47 @@ table.lv td:first-child, table.lv th:first-child { text-align: left; }
 @media (max-height: 700px) {
   .mchips { margin-top: 26px; }
 }
+
+/* ---------- pasjans ---------- */
+.sol { touch-action: none; user-select: none; -webkit-user-select: none; }
+.sol .card { --cw: inherit; width: var(--cw); height: calc(var(--cw) * 1.42); }
+.sol .card .idx { font-size: calc(var(--cw) * 0.3); }
+.sol .card .pip { font-size: calc(var(--cw) * 0.55); top: 18%; }
+.sol .card .face { left: 22%; right: 22%; top: 30%; bottom: 12%; font-size: calc(var(--cw) * 0.38); }
+.sol .card.back { border-width: 2px; }
+.pinfo { width: 64px; text-align: right; display: flex; flex-direction: column; line-height: 1.1; }
+.ptime { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pinfo small { color: var(--muted); font-size: 11px; }
+.ptop { position: relative; margin: 4px 0 10px; }
+.pslot { position: absolute; top: 0; width: var(--cw); height: calc(var(--cw) * 1.42); border-radius: calc(var(--cw) * 0.12); }
+.pslot .card { position: absolute; left: 0; top: 0; }
+.pslot.stock, .pslot.found { border: 2px dashed rgba(255, 255, 255, 0.22); }
+.pslot.stock { cursor: pointer; }
+.pslot.stock .card.back { left: -2px; top: -2px; }
+.recyc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; color: rgba(255, 255, 255, 0.5); }
+.fs { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * 0.6); color: rgba(255, 255, 255, 0.18); }
+.fs.red { color: rgba(255, 120, 120, 0.22); }
+.pslot.found .card { left: -2px; top: -2px; }
+.ptab { position: relative; flex: 1; min-height: 0; }
+.pcol { position: absolute; top: 0; width: var(--cw); }
+.pcol > .card { position: absolute; left: 0; }
+.pcol::before { content: ''; position: absolute; left: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.42); border-radius: calc(var(--cw) * 0.12); border: 2px dashed rgba(255, 255, 255, 0.12); box-sizing: border-box; }
+.empty-k { position: absolute; left: 0; top: 0; width: var(--cw); height: calc(var(--cw) * 1.42); display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.18); font: 700 calc(var(--cw) * 0.5) Georgia, serif; }
+.sol .card.hinted { box-shadow: 0 0 0 3px #8ef0a8, 0 0 14px rgba(142, 240, 168, 0.8); }
+.pslot.hinted, .pcol.target::before, .pslot.target { box-shadow: 0 0 0 3px #8ef0a8, 0 0 14px rgba(142, 240, 168, 0.6); border-radius: calc(var(--cw) * 0.12); }
+.sol .card.lifted { visibility: hidden; }
+.sol .card.shake { animation: shake 0.35s; }
+.pghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.pghost .card { position: absolute; width: var(--cw); height: calc(var(--cw) * 1.42); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45); }
+.pghost .card .idx { font-size: calc(var(--cw) * 0.3); }
+.pghost .card .pip { font-size: calc(var(--cw) * 0.55); top: 18%; }
+.pghost .card .face { left: 22%; right: 22%; top: 30%; bottom: 12%; font-size: calc(var(--cw) * 0.38); }
+.shuffling { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; }
+.sol .status { min-height: 40px; font-size: 14px; }
+/* ekran startowy: przewijanie, gdy gier jest dużo */
+.menu.home { overflow-y: auto; justify-content: flex-start; min-height: 0; -webkit-overflow-scrolling: touch; }
+.menu.home > :first-child { margin-top: auto; }
+.menu.home > :last-child { margin-bottom: auto; }
+.menu.home .logo-cards { --pw: clamp(52px, 17vw, 76px); --ph: calc(var(--pw) * 1.42); }
+.menu.home .logo h1 { font-size: 40px; }
+.menu.home .game-tile { padding: 10px 14px; }

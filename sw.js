@@ -1,9 +1,9 @@
 /* Karty na stół — działanie bez internetu. Zmień CACHE przy każdym wydaniu. */
-const CACHE = 'karty-0.10.2';
+const CACHE = 'karty-0.11.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/engine.js', 'js/ai.js', 'js/match.js', 'js/store.js', 'js/tysiac.js', 'js/tysiac-ai.js', 'js/makao.js', 'js/makao-ai.js',
-  'js/ui.js', 'js/tysiac-ui.js', 'js/makao-ui.js',
+  'js/engine.js', 'js/ai.js', 'js/match.js', 'js/store.js', 'js/tysiac.js', 'js/tysiac-ai.js', 'js/makao.js', 'js/makao-ai.js', 'js/pasjans.js',
+  'js/ui.js', 'js/tysiac-ui.js', 'js/makao-ui.js', 'js/pasjans-ui.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', (e) => {

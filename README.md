@@ -12,6 +12,8 @@ Na ekranie startowym wybiera się grę:
   tabela wyników, trzy poziomy trudności.
 - **Makao**: 2–4 graczy, talia 52 kart bez jokerów, karty waleczne, żądania,
   przycisk „Makao!”, punkty karne do limitu, trzy poziomy trudności.
+- **Pasjans** (Klondike): gra dla jednej osoby, trzy poziomy trudności, na łatwym i średnim
+  tylko rozdania, które da się ułożyć. Liczą się czas i liczba ruchów.
 
 Każda gra ma listę najlepszych wyników, rekordy i statystyki, a na jednym telefonie
 może grać kilku graczy. Gry są bez dźwięków.
@@ -31,7 +33,7 @@ dopiero po wrzuceniu gry na serwer, np. GitHub Pages.
 
 ## Testy
 
-    ./tests/run.sh          # zasady obu gier, symulacje rozdań, partie
+    ./tests/run.sh          # zasady wszystkich gier, symulacje rozdań, partie
     ./tests/run.sh --sila   # porównanie siły poziomów komputera (kilka minut)
 
 Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS.
@@ -51,6 +53,8 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 | `js/makao.js` | Makao: zasady i partia (karty funkcyjne, żądania, makao, punkty karne) |
 | `js/makao-ai.js` | Makao – komputer: łatwy (prosta strategia), średni (PIMC), trudny (PIMC z pamięcią, czego kto nie miał) |
 | `js/makao-ui.js` | Makao: ekrany, przebieg gry, tabela wyników |
+| `js/pasjans.js` | Pasjans: zasady, cofanie, solver (sprawdza, czy rozdanie da się ułożyć, i podpowiada ruchy) |
+| `js/pasjans-ui.js` | Pasjans: plansza, dotykanie i przeciąganie kart, czas, rekordy |
 | `sw.js` | pamięć podręczna do gry bez internetu (zmień `CACHE` przy wydaniu) |
 
 ## Szczegóły zasad: PAN
@@ -94,3 +98,16 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 - Zostając z jedną kartą, trzeba dotknąć „Makao!”. Kto zapomni, bierze 5 kart karnych.
 - Rozdanie kończy pierwszy gracz bez kart. Pozostali dostają punkty karne: 2–10 według wartości, W, D, K po 10, A 11.
   Partia trwa, aż ktoś dojdzie do limitu (50, 100 albo 200). Wygrywa ten, kto ma najmniej punktów.
+
+## Szczegóły zasad: Pasjans
+
+- Klondike: siedem kolumn (1–7 kart, wierzchnia odkryta), talia i cztery stosy bazowe – od asa do króla w każdym kolorze.
+- W kolumnach karty układa się malejąco, na przemian czerwone i czarne. Na puste miejsce tylko król.
+- Dotknięta karta sama trafia w najlepsze miejsce; można ją też przeciągnąć palcem.
+- Poziomy:
+  - łatwy – z talii po 1 karcie, bez limitu przejść, każde rozdanie da się ułożyć;
+  - średni – po 3 karty, bez limitu przejść, każde rozdanie da się ułożyć;
+  - trudny – po 3 karty, najwyżej 3 przejścia przez talię, rozdanie losowe.
+- Rozdania na łatwym i średnim sprawdza solver (przeszukiwanie w głąb z pamięcią stanów). Ten sam solver podpowiada ruch 💡.
+- Cofanie bez limitu (każde cofnięcie liczy się jako ruch), automatyczne dokończenie, gdy wszystkie karty są odkryte.
+- Lista najlepszych osobno dla każdego poziomu, według czasu. Gra przerwana nowym rozdaniem liczy się jako nieułożona.

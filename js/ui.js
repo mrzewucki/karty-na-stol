@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.10.2';
+  const VERSION = '0.11.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -78,6 +78,7 @@
     if (view.name === 'game' && game) renderGame();
     if (view.name === 'tgame' && TUI()) TUI().render();
     if (view.name === 'mgame' && MUI()) MUI().render();
+    if (view.name === 'pgame' && PUI()) PUI().render();
   });
 
   function jitter(c, j) {
@@ -92,11 +93,13 @@
     { id: 'pan', name: 'PAN', card: 0, players: '2–4 graczy', desc: 'Pozbądź się kart, zanim zbierzesz P‑A‑N.' },
     { id: 'tysiac', name: 'Tysiąc', card: 16, players: '2–4 graczy', desc: 'Licytuj, melduj i jako pierwszy zdobądź 1000 punktów.' },
     { id: 'makao', name: 'Makao', players: '2–4 graczy', desc: 'Pozbądź się kart, żądaj, zmieniaj kolor i nie zapomnij powiedzieć „makao”.' },
+    { id: 'pasjans', name: 'Pasjans', players: 'dla jednej osoby', desc: 'Ułóż wszystkie karty od asa do króla – na czas i w jak najmniejszej liczbie ruchów.' },
   ];
   const TUI = () => G.PAN.TUI;
   const MUI = () => G.PAN.MUI;
-  const tileCard = (gm) => gm.id === 'makao' ? (MUI() ? MUI().cardHTML(12 * 4 + 3) : '') : cardHTML(gm.card);
-  const gameSaved = (id, saved) => id === 'pan' ? saved : id === 'tysiac' ? TUI() && TUI().savedMatch() : MUI() && MUI().savedMatch();
+  const PUI = () => G.PAN.PUI;
+  const tileCard = (gm) => gm.id === 'makao' ? (MUI() ? MUI().cardHTML(12 * 4 + 3) : '') : gm.id === 'pasjans' ? (PUI() ? PUI().cardHTML(12 * 4 + 1) : '') : cardHTML(gm.card);
+  const gameSaved = (id, saved) => id === 'pan' ? saved : id === 'tysiac' ? TUI() && TUI().savedMatch() : id === 'makao' ? MUI() && MUI().savedMatch() : PUI() && PUI().savedMatch();
 
   function savedMatch() {
     const prof = S.profile(data);
@@ -110,7 +113,7 @@
     const prof = S.profile(data);
     const saved = savedMatch();
     show(
-      '<div class="menu">' +
+      '<div class="menu home">' +
         '<div class="logo"><div class="logo-cards">' + cardHTML(20, 'l') + cardHTML(0, 'm') + cardHTML(23, 'r') + '</div>' +
         '<h1>Karty na stół</h1><p>gry karciane</p></div>' +
         '<button class="profile-chip" data-act="settings">' + esc(prof.avatar) + ' ' + esc(prof.name) + ' ›</button>' +
@@ -185,6 +188,7 @@
     game = null;
     if (TUI()) TUI().stop();
     if (MUI()) MUI().stop();
+    if (PUI()) PUI().stop();
   }
 
   function startNew() {
@@ -640,7 +644,7 @@
     o.className = 'overlay' + (center ? ' center' : '');
     o.innerHTML = '<div class="sheet">' + html + '</div>';
     o.addEventListener('click', (e) => {
-      if (e.target === o && !center) { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); if (MUI()) MUI().unpause(); }
+      if (e.target === o && !center) { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); if (MUI()) MUI().unpause(); if (PUI()) PUI().unpause(); }
     });
     document.body.appendChild(o);
   }
@@ -774,6 +778,7 @@
       const id = el.dataset.game;
       if (id === 'tysiac' && TUI()) TUI().menu();
       else if (id === 'makao' && MUI()) MUI().menu();
+      else if (id === 'pasjans' && PUI()) PUI().menu();
       else menu();
     },
     rematch: startNew,
@@ -798,7 +803,7 @@
     draw() { submit({ t: 'draw' }); },
     hint,
     choose(el) { const g = game; if (g && g.choices) submit(g.choices[+el.dataset.i]); },
-    close() { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); if (MUI()) MUI().unpause(); },
+    close() { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); if (MUI()) MUI().unpause(); if (PUI()) PUI().unpause(); },
     pause() { if (game) game.paused = true; pause(); },
     skip() { if (game) { game.fast = true; renderGame(); } },
     nextDeal,
@@ -864,7 +869,7 @@
     if (card) { onCardTap(card); return; }
     const t = e.target.closest('[data-act]');
     if (!t) return;
-    const fn = actions[t.dataset.act] || (TUI() && TUI().actions[t.dataset.act]) || (MUI() && MUI().actions[t.dataset.act]);
+    const fn = actions[t.dataset.act] || (TUI() && TUI().actions[t.dataset.act]) || (MUI() && MUI().actions[t.dataset.act]) || (PUI() && PUI().actions[t.dataset.act]);
     if (fn) fn(t);
   });
   document.addEventListener('keydown', (e) => {
