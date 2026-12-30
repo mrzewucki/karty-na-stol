@@ -10,8 +10,10 @@ Na ekranie startowym wybiera się grę:
   literki P‑A‑N, punkty.
 - **Tysiąc**: 2, 3 lub 4 graczy, licytacja, musik, meldunki, beczka, bomba,
   tabela wyników, trzy poziomy trudności.
+- **Makao**: 2–4 graczy, talia 52 kart bez jokerów, karty waleczne, żądania,
+  przycisk „Makao!”, punkty karne do limitu, trzy poziomy trudności.
 
-Obie gry mają listę najlepszych wyników, rekordy i statystyki, a na jednym telefonie
+Każda gra ma listę najlepszych wyników, rekordy i statystyki, a na jednym telefonie
 może grać kilku graczy. Gry są bez dźwięków.
 
 Bez zależności i bez budowania: czysty HTML, CSS i JavaScript.
@@ -46,6 +48,9 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
 | `js/tysiac.js` | Tysiąc: zasady i partia (licytacja, musik, meldunki, punktacja, beczka, bomba) |
 | `js/tysiac-ai.js` | Tysiąc – komputer: łatwy (prosta strategia), średni (PIMC), trudny (ISMCTS, licytacja na podstawie symulacji rozgrywki) |
 | `js/tysiac-ui.js` | Tysiąc: ekrany, przebieg gry, tabela wyników |
+| `js/makao.js` | Makao: zasady i partia (karty funkcyjne, żądania, makao, punkty karne) |
+| `js/makao-ai.js` | Makao – komputer: łatwy (prosta strategia), średni (PIMC), trudny (PIMC z pamięcią, czego kto nie miał) |
+| `js/makao-ui.js` | Makao: ekrany, przebieg gry, tabela wyników |
 | `sw.js` | pamięć podręczna do gry bez internetu (zmień `CACHE` przy wydaniu) |
 
 ## Szczegóły zasad: PAN
@@ -75,3 +80,17 @@ Testy działają w JavaScriptCore, czyli w silniku JS Safari, wbudowanym w macOS
   Kto nie wyjdzie z beczki w 3 rozdaniach, traci 120 pkt.
 - Bomba (raz na partię): grający rezygnuje z gry, a obrońcy dostają po 60 pkt.
 - Wygrywa ten, kto pierwszy dojdzie do 1000 pkt.
+
+## Szczegóły zasad: Makao
+
+- Talia 52 kart bez jokerów, po 5 kart na gracza. Stos zaczyna zwykła karta (5–10).
+- Kładzie się kartę w kolorze albo o tej samej wartości. Można położyć kilka kart tej samej wartości naraz.
+  Kto nie położy karty, dobiera jedną i może ją od razu zagrać.
+- 2 i 3: następny bierze 2 albo 3 karty. K♥: następny bierze 5, K♠: poprzedni bierze 5.
+  Obrona kartą waleczną tej samej wartości albo koloru: wtedy kara rośnie i przechodzi dalej.
+- 4: następny czeka kolejkę, chyba że położy czwórkę.
+- Walet żąda wartości 5–10 na jedną pełną kolejkę (także od żądającego). As zmienia kolor, aż ktoś go położy.
+- Dama na wszystko, wszystko na damę (poza atakiem, czekaniem i żądaniem).
+- Zostając z jedną kartą, trzeba dotknąć „Makao!”. Kto zapomni, bierze 5 kart karnych.
+- Rozdanie kończy pierwszy gracz bez kart. Pozostali dostają punkty karne: 2–10 według wartości, W, D, K po 10, A 11.
+  Partia trwa, aż ktoś dojdzie do limitu (50, 100 albo 200). Wygrywa ten, kto ma najmniej punktów.

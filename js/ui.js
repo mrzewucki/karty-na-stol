@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const P = G.PAN, M = P.Match, S = P.Store;
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
 
   const app = document.getElementById('app');
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -77,6 +77,7 @@
     cardSize = null;
     if (view.name === 'game' && game) renderGame();
     if (view.name === 'tgame' && TUI()) TUI().render();
+    if (view.name === 'mgame' && MUI()) MUI().render();
   });
 
   function jitter(c, j) {
@@ -90,8 +91,12 @@
   const GAMES = [
     { id: 'pan', name: 'PAN', card: 0, players: '2–4 graczy', desc: 'Pozbądź się kart, zanim zbierzesz P‑A‑N.' },
     { id: 'tysiac', name: 'Tysiąc', card: 16, players: '2–4 graczy', desc: 'Licytuj, melduj i jako pierwszy zdobądź 1000 punktów.' },
+    { id: 'makao', name: 'Makao', players: '2–4 graczy', desc: 'Pozbądź się kart, żądaj, zmieniaj kolor i nie zapomnij powiedzieć „makao”.' },
   ];
   const TUI = () => G.PAN.TUI;
+  const MUI = () => G.PAN.MUI;
+  const tileCard = (gm) => gm.id === 'makao' ? (MUI() ? MUI().cardHTML(12 * 4 + 3) : '') : cardHTML(gm.card);
+  const gameSaved = (id, saved) => id === 'pan' ? saved : id === 'tysiac' ? TUI() && TUI().savedMatch() : MUI() && MUI().savedMatch();
 
   function savedMatch() {
     const prof = S.profile(data);
@@ -111,9 +116,9 @@
         '<button class="profile-chip" data-act="settings">' + esc(prof.avatar) + ' ' + esc(prof.name) + ' ›</button>' +
         '<nav class="games"><span class="games-label">Wybierz grę</span>' +
           GAMES.map((gm) => '<button class="game-tile" data-act="openGame" data-game="' + gm.id + '">' +
-            '<span class="gt-ico">' + cardHTML(gm.card) + '</span>' +
+            '<span class="gt-ico">' + tileCard(gm) + '</span>' +
             '<span class="gt-txt"><b>' + gm.name + '</b><small>' + gm.desc + '</small>' +
-            '<small class="gt-meta">' + gm.players + ((gm.id === 'pan' ? saved : gm.id === 'tysiac' && TUI() && TUI().savedMatch()) ? ' · <em>partia w toku</em>' : '') + '</small></span>' +
+            '<small class="gt-meta">' + gm.players + (gameSaved(gm.id, saved) ? ' · <em>partia w toku</em>' : '') + '</small></span>' +
             '<span class="gt-go">›</span></button>').join('') +
         '</nav>' +
         '<button class="btn" data-act="settings">⚙️ Ustawienia</button>' +
@@ -179,6 +184,7 @@
     if (game && game.waiting) game.waiting(null);
     game = null;
     if (TUI()) TUI().stop();
+    if (MUI()) MUI().stop();
   }
 
   function startNew() {
@@ -634,7 +640,7 @@
     o.className = 'overlay' + (center ? ' center' : '');
     o.innerHTML = '<div class="sheet">' + html + '</div>';
     o.addEventListener('click', (e) => {
-      if (e.target === o && !center) { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); }
+      if (e.target === o && !center) { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); if (MUI()) MUI().unpause(); }
     });
     document.body.appendChild(o);
   }
@@ -764,7 +770,12 @@
   /* ---------- obsługa dotknięć ---------- */
   const actions = {
     home, menu, setup, records, stats, rules, settings, resume,
-    openGame(el) { if (el.dataset.game === 'tysiac' && TUI()) TUI().menu(); else menu(); },
+    openGame(el) {
+      const id = el.dataset.game;
+      if (id === 'tysiac' && TUI()) TUI().menu();
+      else if (id === 'makao' && MUI()) MUI().menu();
+      else menu();
+    },
     rematch: startNew,
     start: startNew,
     set(el) {
@@ -787,7 +798,7 @@
     draw() { submit({ t: 'draw' }); },
     hint,
     choose(el) { const g = game; if (g && g.choices) submit(g.choices[+el.dataset.i]); },
-    close() { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); },
+    close() { closeOverlay(); if (game) game.paused = false; if (TUI()) TUI().unpause(); if (MUI()) MUI().unpause(); },
     pause() { if (game) game.paused = true; pause(); },
     skip() { if (game) { game.fast = true; renderGame(); } },
     nextDeal,
@@ -810,6 +821,7 @@
         p.avatar = view.newAvatar;
         if (data.saved && data.saved.players[0].name === p.name) data.saved.players[0].avatar = p.avatar;
         if (data.tysiac.saved && data.tysiac.saved.players[0].name === p.name) data.tysiac.saved.players[0].avatar = p.avatar;
+        if (data.makao.saved && data.makao.saved.players[0].name === p.name) data.makao.saved.players[0].avatar = p.avatar;
       } else {
         data.profile = name;
       }
@@ -846,11 +858,13 @@
   document.addEventListener('click', (e) => {
     const tcard = e.target.closest('.thand .card');
     if (tcard) { if (TUI()) TUI().onCard(tcard); return; }
+    const mcard = e.target.closest('.mhand .card');
+    if (mcard) { if (MUI()) MUI().onCard(mcard); return; }
     const card = e.target.closest('.hand .card');
     if (card) { onCardTap(card); return; }
     const t = e.target.closest('[data-act]');
     if (!t) return;
-    const fn = actions[t.dataset.act] || (TUI() && TUI().actions[t.dataset.act]);
+    const fn = actions[t.dataset.act] || (TUI() && TUI().actions[t.dataset.act]) || (MUI() && MUI().actions[t.dataset.act]);
     if (fn) fn(t);
   });
   document.addEventListener('keydown', (e) => {
@@ -871,7 +885,9 @@
   };
 
   applyTheme();
-  home();
+  // Ekran startowy dopiero po wczytaniu skryptów pozostałych gier.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', home);
+  else setTimeout(home);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
